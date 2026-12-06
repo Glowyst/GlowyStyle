@@ -34,7 +34,8 @@ Every Short feeds a long video. Every long video is chopped back into Shorts. Sa
 │   └── video-template.md      ← blank template for new scripts
 ├── shorts/                    ← 10 ready-to-film Shorts (≤ 60 sec)
 ├── long-videos/               ← 5 ready-to-film long videos (10–18 min)
-└── planning/                  ← Word doc: one film/upload day + first week
+├── planning/                  ← Word doc: one film/upload day + first week
+└── agent/                     ← automatic Shorts agent (makes faceless Shorts weekly)
 ```
 
 Each script includes: title options, hook, timed script, on-screen text, shot list, a **faceless version**, description, hashtags and a call to action that links Shorts ↔ long videos.
@@ -77,6 +78,10 @@ Each script includes: title options, hook, timed script, on-screen text, shot li
 3. **Swap in your own products.** Product mentions are placeholders by category ("tinted moisturizer," "cream blush") so you're never stuck promoting something you don't use.
 4. **Pin the comment** suggested at the bottom of each script — it drives replies, which drive reach.
 5. **Link every Short to its long video** using YouTube's "Related video" feature.
+
+## Automatic Shorts agent
+
+The agent in [`agent/`](agent/README.md) turns these scripts into faceless Shorts every Monday (Claude + AI voice + stock footage) and uploads them to YouTube as **private** videos for you to approve. Setup guide (Dutch): [`agent/README.md`](agent/README.md).
 
 ## Publishing rhythm
 

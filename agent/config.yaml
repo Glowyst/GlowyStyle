@@ -1,0 +1,40 @@
+# ─────────────────────────────────────────────────────────────
+#  5-Minute Shorts agent — settings
+#  Change these values to change how the agent behaves.
+# ─────────────────────────────────────────────────────────────
+
+# How many Shorts to make per run (the workflow runs every Monday).
+shorts_per_run: 3
+
+# YouTube
+youtube:
+  privacy: private            # always "private": you approve and publish in YouTube Studio
+  category_id: "26"           # 26 = Howto & Style
+  made_for_kids: false
+  # Shows YouTube's "altered or synthetic content" label. Recommended with an AI voice
+  # that speaks in first person ("my kids"). Set to false if you use your own voice.
+  synthetic_media: true
+
+# Voice (ElevenLabs). The voice ID is set as a GitHub variable: ELEVENLABS_VOICE_ID
+voice:
+  model_id: eleven_multilingual_v2
+  stability: 0.45
+  similarity_boost: 0.8
+  pause_after_scene: 0.25      # seconds of silence between scenes
+
+# Look & feel (brand colors from channel/brand-guide.md)
+style:
+  coral: "#FF6F59"
+  espresso: "#3B2A25"
+  cream: "#F7F1EA"
+  font: /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+  show_timer: true
+  # Optional: path (inside the repo) to a royalty-free music file from the
+  # YouTube Audio Library, e.g. agent/music/soft-morning.mp3. Leave empty for none.
+  music_file: ""
+  music_volume: 0.08
+
+# Claude
+claude:
+  model: claude-opus-5-5
+  effort: medium

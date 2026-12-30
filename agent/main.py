@@ -102,8 +102,14 @@ def main() -> int:
     else:
         import anthropic
         require("ANTHROPIC_API_KEY")
-        eleven_key, voice_id, pexels_key = (require("ELEVENLABS_API_KEY"), require("ELEVENLABS_VOICE_ID"),
-                                            require("PEXELS_API_KEY"))
+        eleven_key, voice_id = require("ELEVENLABS_API_KEY"), require("ELEVENLABS_VOICE_ID")
+        # Stock footage: Pixabay (preferred) or Pexels — whichever key is set.
+        if os.environ.get("PIXABAY_API_KEY", "").strip():
+            stock_provider, stock_key = "pixabay", os.environ["PIXABAY_API_KEY"].strip()
+        elif os.environ.get("PEXELS_API_KEY", "").strip():
+            stock_provider, stock_key = "pexels", os.environ["PEXELS_API_KEY"].strip()
+        else:
+            sys.exit("Missing setting: PIXABAY_API_KEY (or PEXELS_API_KEY). See agent/README.md.")
         client = anthropic.Anthropic()
         jobs = next_jobs(state, count)
 
@@ -142,7 +148,7 @@ def main() -> int:
                 clip = None
                 if not args.test:
                     clip = find_footage(sc.footage_query, secs, work / f"clip{i:02d}.mp4",
-                                        api_key=pexels_key, used_ids=used)
+                                        provider=stock_provider, api_key=stock_key, used_ids=used)
                 scenes.append(SceneMedia(sc.voiceover, sc.on_screen_text, audio, secs, clip))
 
             # 4. Edit
@@ -157,7 +163,8 @@ def main() -> int:
             # 5. Upload (private)
             tags = [h.lstrip("#") for h in spec.hashtags]
             description = (spec.description + "\n\n" + " ".join(f"#{t}" for t in tags)
-                           + "\n\nStock footage: Pexels")
+                           + ("" if args.test else
+                              f"\n\nStock footage: {'Pixabay' if stock_provider == 'pixabay' else 'Pexels'}"))
             video_id = None
             if upload:
                 from uploader import upload_private

@@ -47,7 +47,50 @@ def make_silence(text: str, out: Path) -> Path:
 
 # ── Footage ───────────────────────────────────────────────────
 
-def find_footage(query: str, min_seconds: float, out: Path, *, api_key: str, used_ids: set[int]) -> Path | None:
+def _download(url: str, out: Path) -> Path:
+    with requests.get(url, stream=True, timeout=TIMEOUT) as dl:
+        dl.raise_for_status()
+        with out.open("wb") as fh:
+            for chunk in dl.iter_content(1 << 20):
+                fh.write(chunk)
+    return out
+
+
+def find_footage(query: str, min_seconds: float, out: Path, *, provider: str, api_key: str,
+                 used_ids: set) -> Path | None:
+    """Download a stock clip for `query` from Pixabay or Pexels. Returns None if nothing suitable is found."""
+    if provider == "pixabay":
+        return find_footage_pixabay(query, min_seconds, out, api_key=api_key, used_ids=used_ids)
+    return find_footage_pexels(query, min_seconds, out, api_key=api_key, used_ids=used_ids)
+
+
+def find_footage_pixabay(query: str, min_seconds: float, out: Path, *, api_key: str, used_ids: set) -> Path | None:
+    """Pixabay video search. Clips are mostly landscape; the editor crops them to 9:16."""
+    for q in (query, " ".join(query.split()[:2])):
+        r = requests.get("https://pixabay.com/api/videos/",
+                         params={"key": api_key, "q": q[:100], "video_type": "film",
+                                 "safesearch": "true", "per_page": 20},
+                         timeout=TIMEOUT)
+        if r.status_code != 200:
+            raise RuntimeError(f"Pixabay error {r.status_code}: {r.text[:300]}")
+        hits = [h for h in r.json().get("hits", []) if ("pixabay", h.get("id")) not in used_ids]
+        hits.sort(key=lambda h: (h.get("duration", 0) < min_seconds, -h.get("duration", 0)))
+        for h in hits:
+            variants = [v for v in (h.get("videos") or {}).values()
+                        if v.get("url") and min(v.get("width") or 0, v.get("height") or 0) >= 720]
+            if not variants:
+                continue
+            # Smallest file that is still at least 1080 high/wide on its short side, else the biggest.
+            good = [v for v in variants if min(v["width"], v["height"]) >= 1080]
+            best = min(good, key=lambda v: v.get("size") or 0) if good else \
+                max(variants, key=lambda v: min(v["width"], v["height"]))
+            _download(best["url"], out)
+            used_ids.add(("pixabay", h.get("id")))
+            return out
+    return None
+
+
+def find_footage_pexels(query: str, min_seconds: float, out: Path, *, api_key: str, used_ids: set) -> Path | None:
     """Download a portrait stock clip for `query`. Returns None if nothing suitable is found."""
     for q in (query, " ".join(query.split()[:2])):
         r = requests.get("https://api.pexels.com/videos/search",
@@ -55,7 +98,7 @@ def find_footage(query: str, min_seconds: float, out: Path, *, api_key: str, use
                          headers={"Authorization": api_key}, timeout=TIMEOUT)
         if r.status_code != 200:
             raise RuntimeError(f"Pexels error {r.status_code}: {r.text[:300]}")
-        videos = [v for v in r.json().get("videos", []) if v["id"] not in used_ids]
+        videos = [v for v in r.json().get("videos", []) if ("pexels", v["id"]) not in used_ids]
         # Prefer clips long enough for the scene; shorter clips are looped by the editor.
         videos.sort(key=lambda v: (v.get("duration", 0) < min_seconds, -v.get("duration", 0)))
         for v in videos:
@@ -64,11 +107,7 @@ def find_footage(query: str, min_seconds: float, out: Path, *, api_key: str, use
             if not files:
                 continue
             best = min(files, key=lambda f: abs((f.get("height") or 0) - 1920))
-            with requests.get(best["link"], stream=True, timeout=TIMEOUT) as dl:
-                dl.raise_for_status()
-                with out.open("wb") as fh:
-                    for chunk in dl.iter_content(1 << 20):
-                        fh.write(chunk)
-            used_ids.add(v["id"])
+            _download(best["link"], out)
+            used_ids.add(("pexels", v["id"]))
             return out
     return None

@@ -8,7 +8,7 @@ Deze agent maakt **elke maandag automatisch 3 faceless Shorts** en zet ze **priv
 |---|---|---|
 | 1 | Kiest het volgende script uit `shorts/`, dan uit `agent/topics.yaml`. Zijn die op, dan bedenkt Claude zelf een passend onderwerp. | Claude |
 | 2 | Maakt een Amerikaans-Engelse voiceover per scène | ElevenLabs |
-| 3 | Zoekt passende faceless stockbeelden (handen, keuken, wasmand…) | Pexels (gratis) |
+| 3 | Zoekt passende faceless stockbeelden (handen, keuken, wasmand…) | Pixabay (gratis) |
 | 4 | Monteert een verticale video (1080×1920) met grote tekst, ondertitels, je koraal timer en het "5-MINUTE"-label | ffmpeg |
 | 5 | Zet de video **privé** op YouTube, met titel, beschrijving en hashtags | YouTube |
 | 6 | Schrijft een verslag met links en de reactie die je kunt vastzetten | GitHub |
@@ -31,9 +31,11 @@ Je maakt vier accounts aan en zet de sleutels in GitHub. Een sleutel is een gehe
 3. Kopieer de **Voice ID** van die stem. Dit is `ELEVENLABS_VOICE_ID`.
 4. Ga naar je profiel → **API Keys** → maak een sleutel. Dit is `ELEVENLABS_API_KEY`.
 
-### 3. Pexels (gratis stockbeelden)
-1. Maak een account op **pexels.com** en ga naar **pexels.com/api**.
-2. Vraag een API-sleutel aan. Dit is `PEXELS_API_KEY`.
+### 3. Pixabay (gratis stockbeelden)
+1. Maak een gratis account op **pixabay.com** en log in.
+2. Ga naar **pixabay.com/api/docs**. Als je ingelogd bent, staat je persoonlijke sleutel bij het kopje **Parameters**, achter `key`. Dit is `PIXABAY_API_KEY`.
+
+> Heb je al een Pexels-sleutel? Die werkt ook, als `PEXELS_API_KEY`. Pexels geeft op dit moment geen nieuwe sleutels uit, daarom gebruikt de agent standaard Pixabay.
 
 ### 4. YouTube (uploaden)
 Dit is de langste stap. Neem er rustig de tijd voor.
@@ -60,7 +62,7 @@ Dit is de langste stap. Neem er rustig de tijd voor.
 ### 5. Sleutels in GitHub zetten
 1. Open **github.com/Glowyst/GlowyStyle/settings/secrets/actions**.
 2. Klik bij het tabblad **Secrets** op **New repository secret** en voeg er zes toe:
-   `ANTHROPIC_API_KEY`, `ELEVENLABS_API_KEY`, `PEXELS_API_KEY`, `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN`
+   `ANTHROPIC_API_KEY`, `ELEVENLABS_API_KEY`, `PIXABAY_API_KEY`, `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN`
 3. Klik bij het tabblad **Variables** op **New repository variable**: `ELEVENLABS_VOICE_ID`.
 
 Heb je YouTube nog niet ingesteld? Geen probleem. De agent maakt de video's dan wel, en je downloadt ze zelf.
@@ -107,14 +109,14 @@ Een video opnieuw laten maken: verwijder het item uit `agent/state.json`.
 - **GitHub Actions:** gratis. Een run duurt ongeveer 5 tot 10 minuten.
 - **Claude:** een paar cent per Short.
 - **ElevenLabs:** afhankelijk van je abonnement. Een Short is ongeveer 700 tekens.
-- **Pexels:** gratis.
+- **Pixabay:** gratis.
 
 ## Bestanden
 ```
 agent/
 ├── main.py          ← de agent (stap 1 t/m 6)
 ├── writer.py        ← Claude maakt het scèneplan
-├── media.py         ← stem (ElevenLabs) en beelden (Pexels)
+├── media.py         ← stem (ElevenLabs) en beelden (Pixabay of Pexels)
 ├── editor.py        ← montage (ffmpeg)
 ├── uploader.py      ← privé uploaden naar YouTube
 ├── config.yaml      ← instellingen

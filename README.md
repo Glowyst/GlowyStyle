@@ -81,7 +81,7 @@ Each script includes: title options, hook, timed script, on-screen text, shot li
 
 ## Automatic Shorts agent
 
-The agent in [`agent/`](agent/README.md) turns these scripts into faceless Shorts every Monday (Claude + AI voice + stock footage) and uploads them to YouTube as **private** videos for you to approve. Setup guide (Dutch): [`agent/README.md`](agent/README.md).
+The agent in [`agent/`](agent/README.md) turns these scripts into faceless Shorts every Monday (Claude + AI voice + Pixabay stock footage) and uploads them to YouTube as **private** videos for you to approve. Setup guide (Dutch): [`agent/README.md`](agent/README.md).
 
 ## Publishing rhythm
 

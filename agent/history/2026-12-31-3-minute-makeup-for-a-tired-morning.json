@@ -1,6 +1,6 @@
 {
   "title": "3-Minute Makeup for a Tired Morning",
-  "description": "Five products, three minutes, zero brushes. 💛\nMy go-to face for mornings with way too little sleep and way too much to do.\nFull 10-minute morning routine (skin + makeup + getting the kids out) is on the channel.",
+  "description": "Five products, three minutes, zero brushes. 💛\nMy go-to face for mornings with way too little sleep and way too much to do.\nFull 10-minute morning routine (skin + makeup + getting the kids out) is on my channel!",
   "hashtags": [
     "5MinuteMakeup",
     "TiredMomMakeup",
@@ -13,39 +13,39 @@
   "timer_seconds": 180,
   "scenes": [
     {
-      "voiceover": "Five hours of sleep. Five products. Three minutes. Let's fake it.",
+      "voiceover": "Five hours of sleep. Five products. Three minutes. Let's fake it!",
       "on_screen_text": "5 HOURS SLEEP. 3 MINUTES.",
-      "footage_query": "coffee mug makeup counter"
+      "footage_query": "makeup products on bathroom counter"
     },
     {
-      "voiceover": "Step one: concealer under the eyes only, inner corner out. That's where tired lives.",
+      "voiceover": "Step one: concealer, under the eyes only, inner corner out. That's where tired lives!",
       "on_screen_text": "UNDER-EYE ONLY",
       "footage_query": "concealer swatch on hand"
     },
     {
-      "voiceover": "Step two: tinted moisturizer. Fingers, middle of the face, blend out. No sponge, no brush.",
-      "on_screen_text": "CENTER → OUT",
-      "footage_query": "foundation blending back of hand"
+      "voiceover": "Step two: skin tint. Fingers, middle of the face, blend out. No sponge, no brush.",
+      "on_screen_text": "CENTER TO OUT",
+      "footage_query": "fingers blending foundation swatch"
     },
     {
-      "voiceover": "Step three does the most: cream blush. High on the cheeks, then whatever's left goes on the lips.",
+      "voiceover": "Step three does the most: cream blush. High on the cheeks, and whatever's left goes on your lips. Steal this!",
       "on_screen_text": "1 PRODUCT, 2 JOBS",
-      "footage_query": "cream blush swatch closeup"
+      "footage_query": "cream blush swatch on fingers"
     },
     {
-      "voiceover": "Step four: brow gel, brush up. Done brows look awake. Step five: one coat of mascara, top lashes only.",
-      "on_screen_text": "BROWS UP. ONE COAT.",
-      "footage_query": "mascara wand closeup"
+      "voiceover": "Step four: brow gel. Brush them up. Done brows make you look awake!",
+      "on_screen_text": "BRUSH BROWS UP",
+      "footage_query": "brow gel wand close up"
     },
     {
-      "voiceover": "Used versus unused. Nobody needs to know about the five hours. Good enough is the goal.",
-      "on_screen_text": "GOOD ENOUGH IS THE GOAL",
-      "footage_query": "makeup products flat lay"
+      "voiceover": "Step five: one coat of mascara, top lashes only. Curl first if you've got ten extra seconds.",
+      "on_screen_text": "TOP LASHES ONLY",
+      "footage_query": "hand holding mascara wand"
     },
     {
-      "voiceover": "Full routine, kids included, is on my channel. That's it. That's the 5 minutes. Go live your life.",
-      "on_screen_text": "FULL MORNING ROUTINE ↗",
-      "footage_query": "bathroom mirror morning light"
+      "voiceover": "Nobody needs to know about the five hours. Good enough is the goal! Full routine, kids included, is on my channel. That's it. That's the 5 minutes. Go live your life.",
+      "on_screen_text": "FULL ROUTINE ON MY CHANNEL",
+      "footage_query": "closing makeup bag on counter"
     }
   ]
 }

@@ -6,9 +6,9 @@
 # How many Shorts to make per run (the workflow runs every Monday).
 shorts_per_run: 3
 
-# Which groups from topics.yaml to make now. The agent alternates between them.
-# Options: house, family, beauty, mind. Add beauty once your own makeup clips are in agent/clips/.
-make_now: [house, family]
+# Which groups from topics.yaml to make now. The agent goes round in this order:
+# house → family → meditation → house → …  Options: house, family, meditation, beauty, mind.
+make_now: [house, family, meditation]
 
 # YouTube
 youtube:
@@ -43,6 +43,25 @@ style:
   # YouTube Audio Library, e.g. agent/music/soft-morning.mp3. Leave empty for none.
   music_file: ""
   music_volume: 0.08
+
+# Meditation Shorts: these settings replace the ones above for the "meditation" group.
+meditation:
+  # Optional: a separate, softer voice. Set the GitHub variable ELEVENLABS_MEDITATION_VOICE_ID;
+  # without it the normal voice is used, but slower and softer.
+  voice:
+    stability: 0.85            # higher = calmer, more even
+    similarity_boost: 0.75
+    style: 0.05                # almost no "performance": soft and natural
+    speed: 0.82                # slower speech (0.7 - 1.2)
+    pause_after_scene: 0.8
+  style:
+    footage_speed: 0.8         # nature footage a little slower
+    show_timer: false
+    crossfade: true            # gentle fade between scenes
+  # Music: put royalty-free tracks (e.g. from the YouTube Audio Library) in this folder.
+  # The agent picks one at random. Empty folder → a soft generated ambient pad.
+  music_folder: agent/music/meditation
+  music_volume: 0.35
 
 # Claude
 claude:

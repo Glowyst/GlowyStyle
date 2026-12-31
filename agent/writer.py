@@ -13,10 +13,9 @@ class Scene(BaseModel):
     voiceover: str = Field(description="What the narrator says in this scene. 1-2 short spoken sentences, American English.")
     on_screen_text: str = Field(description=(
         "Title shown at the top during this scene, ALL CAPS, max 6 words, saying concretely what happens in it. "
-        "First scene: the topic (e.g. '3 LAUNDRY TIPS'). Tip scenes: 'TIP n · ' + the action "
-        "(e.g. 'TIP 1 · ONE LOAD A DAY', 'TIP 2 · FOLD DURING ONE SHOW'). "
-        "Last scene: a short recap (e.g. 'TRY ONE TONIGHT'). Never vague slogans."))
-    footage_query: str = Field(description="4-6 English words describing what the viewer must SEE in this step, e.g. 'woman applying concealer under eyes', 'woman brushing eyebrows mirror', 'hands folding towels', 'loading dishwasher kitchen'. Never nature or scenery.")
+        "Follow the title rules of the Short's format. Never vague slogans."))
+    footage_query: str = Field(description="4-6 English words describing what the viewer must SEE in this scene, following the footage rules of the Short's format, e.g. 'hands folding towels', 'loading dishwasher kitchen', 'slow waves on quiet beach'.")
+    silence_after: float = Field(default=0.0, description="Seconds of silence (music only) after this scene's narration. 0 for tips Shorts. Meditation: 2-6 seconds after breathing cues and reflective lines, so the viewer can breathe along.")
 
 
 class ShortSpec(BaseModel):
@@ -26,9 +25,7 @@ class ShortSpec(BaseModel):
     hashtags: list[str] = Field(description="5-7 hashtags without the # sign, always including Shorts.")
     pinned_comment: str = Field(description="A question to pin as the first comment, to spark replies.")
     timer_seconds: int = Field(description="Countdown timer for a timed routine, e.g. 600 for a 10-minute reset. 0 for a tips Short without a timed routine (most Shorts).")
-    scenes: list[Scene] = Field(description=(
-        "5-7 scenes: 1 hook scene naming the problem and promising 3 tips; then the 3 tips (one scene per tip, "
-        "or two scenes for a tip that needs it); then 1 closing scene that recaps and ends with the sign-off."))
+    scenes: list[Scene] = Field(description="The scenes, structured as the Short's format describes.")
 
 
 def _read(rel: str) -> str:
@@ -41,29 +38,13 @@ look good, feel good and keep the house running — in minutes. You turn ideas i
 YouTube Shorts made from calm stock footage with a warm voiceover. The creator is never on camera,
 but stock footage may (and for makeup, skincare and hair steps should) show a model's face.
 
-Every Short has the same format: TOP 3 TIPS YOU CAN USE TODAY, about running the house or family life.
-- Hook: name a relatable problem in one line and promise 3 quick tips.
-- Each tip is concrete and doable right now or tonight: what to do, in one or two short sentences,
-  plus why it helps in a few words. No vague advice ("be organised"), no products to buy.
-- Close: a one-line recap ("Pick one and try it tonight") and the sign-off.
-- Title on YouTube: clear and specific, e.g. "3 Laundry Tips You Can Use Today".
+Each request names the FORMAT of the Short. Follow that format's rules exactly.
 
 Rules for every Short:
-- 35-55 seconds of narration in total (about 90-140 spoken words). Never longer.
-- The first scene is a hook that grabs attention in under 2 seconds.
-- Sound upbeat, positive and encouraging, like a cheerful friend who is smiling while she talks.
-  Light, happy energy; a natural exclamation now and then is welcome. No guilt, no perfection,
-  no medical claims.
-- Skincare or wellness tips are personal experience, never medical advice.
-- Footage: every scene must SHOW the step being explained, so the viewer sees exactly what to do.
-  Beauty steps (makeup, skincare, hair): a woman doing that exact step on her own face or hair,
-  calm close-up, often at a mirror or in a bathroom — e.g. "woman applying concealer under eyes".
-  Home and family steps: close-ups of hands doing the task in a home (kitchen, laundry, bedroom).
-  Calm, slow, natural speed. NEVER nature, landscapes, scenery, animals, food prep with meat,
-  time-lapses or busy fast footage. Write queries a stock video site will have.
-- End with the channel sign-off or a pointer to the channel, in a few words.
-- On-screen titles must tell the viewer what each scene is about (topic, then 'STEP n · action',
-  then a recap). No vague or clever slogans — someone watching without sound must understand it.
+- No guilt, no perfection, no medical claims. Wellness is personal experience, never medical advice.
+- Write footage queries a stock video site will actually have.
+- On-screen titles must tell the viewer what each scene is about; someone watching without sound
+  must understand it. No vague or clever slogans.
 
 Channel brand guide:
 {_read("channel/brand-guide.md")}
@@ -73,17 +54,55 @@ Faceless guide:
 """
 
 
+FORMATS = {
+    "tips": """FORMAT: TOP 3 TIPS YOU CAN USE TODAY (running the house or family life).
+- 5-7 scenes, 35-55 seconds of narration in total (about 90-140 spoken words). Never longer.
+- Scene 1, the hook: a relatable problem in one line, grabbing attention in under 2 seconds,
+  plus the promise of 3 quick tips.
+- Then the 3 tips (one scene each, or two for a tip that needs it). Each tip is concrete and doable
+  right now or tonight: what to do in one or two short sentences, plus why it helps in a few words.
+  No vague advice, no products to buy.
+- Last scene: a one-line recap ("Pick one and try it tonight") and the channel sign-off.
+- Voice: upbeat, positive and encouraging, like a cheerful friend smiling while she talks.
+- silence_after: 0 for every scene.
+- Titles: first scene the topic ('3 LAUNDRY TIPS'), then 'TIP n · action' ('TIP 1 · ONE LOAD A DAY'),
+  last scene a recap ('TRY ONE TONIGHT'). timer_seconds: only for a timed routine, else 0.
+- YouTube title: clear and specific, e.g. "3 Laundry Tips You Can Use Today".
+- Footage: SHOW the tip being done — close-ups of hands doing the task in a home (kitchen, laundry,
+  bedroom, kids' room). Calm, natural speed. NEVER nature, scenery, animals, meat, time-lapses or
+  busy fast footage.""",
+    "meditation": """FORMAT: A SHORT GUIDED MEDITATION FOR INNER CALM (for a busy mom who has two minutes).
+- 6-9 scenes, 45-80 seconds of narration in total (about 80-130 spoken words), plus silences.
+- Scene 1: a soft invitation ("Pause with me for one minute.") — gentle, not a loud hook.
+- Then guide one simple practice: e.g. slow breathing (in for 4, hold, out for 6), relaxing the
+  shoulders and jaw, noticing sounds, a kind sentence to yourself. Short, slow sentences.
+- Last scene: return gently ("When you're ready, open your eyes.") and a soft sign-off.
+- Voice: soft, slow, warm and relaxed. Calm, never cheerful or salesy. No exclamation marks.
+  Use "..." for small pauses within a sentence.
+- silence_after: 2-6 seconds after breathing cues and reflective lines, 0-1 elsewhere. The silences
+  are part of the meditation.
+- Titles: calm and concrete, e.g. 'ONE MINUTE OF CALM', 'BREATHE IN · 4 SECONDS',
+  'BREATHE OUT · 6 SECONDS', 'DROP YOUR SHOULDERS', 'YOU ARE DOING ENOUGH'. timer_seconds: 0.
+- YouTube title: e.g. "1-Minute Meditation for Busy Moms | Calm Breathing".
+- Footage: slow, calm nature — soft waves on a beach, sunlight through trees, mist over a lake,
+  clouds drifting, rain on leaves, candle flame, flowers moving in a breeze. Slow, gentle movement
+  only; no people talking, no fast drone flights, no time-lapses, no busy scenes.""",
+}
+
+
 def write_spec(*, client: anthropic.Anthropic, model: str, effort: str,
                script_markdown: str | None = None, topic: str | None = None,
-               avoid_titles: list[str] | None = None, pillar: str = "") -> ShortSpec:
+               avoid_titles: list[str] | None = None, pillar: str = "", fmt: str = "tips") -> ShortSpec:
+    rules = FORMATS[fmt]
     if script_markdown:
-        task = ("Turn this existing script into a 'top 3 tips' Short in the format above. Use its best ideas, "
-                "hook and tone; pick or merge them into exactly 3 tips.\n\n" + script_markdown)
+        task = ("Turn this existing script into a Short in this format. Use its best ideas, hook and tone"
+                + ("; pick or merge them into exactly 3 tips" if fmt == "tips" else "") + ".\n\n" + script_markdown)
     elif topic:
-        task = f"Write a brand-new 'top 3 tips' Short about: {topic}"
+        task = f"Write a brand-new Short in this format about: {topic}"
     else:
-        task = (f"Pick a fresh, useful topic about {pillar or 'one of the channel pillars'} and write a 'top 3 tips' Short about it. "
-                "Do NOT repeat any of these existing titles:\n- " + "\n- ".join(avoid_titles or []))
+        task = (f"Pick a fresh, useful topic about {pillar or 'one of the channel pillars'} and write a Short "
+                "in this format. Do NOT repeat any of these existing titles:\n- " + "\n- ".join(avoid_titles or []))
+    task = rules + "\n\n" + task
 
     response = client.beta.messages.parse(
         model=model,
@@ -118,17 +137,23 @@ def _media_type(data: bytes) -> str:
     return "image/jpeg"
 
 
-def pick_clip(*, client: anthropic.Anthropic, model: str, scene: Scene, candidates: list[dict]) -> int | None:
+def pick_clip(*, client: anthropic.Anthropic, model: str, scene: Scene, candidates: list[dict],
+              fmt: str = "tips") -> int | None:
     """Look at stock-clip thumbnails and return the index of the one that really shows the scene (or None)."""
     import base64
     content: list[dict] = [{"type": "text", "text": (
         "You pick stock footage for a calm, warm YouTube Short for busy women.\n"
         f"Narration of this scene: \"{scene.voiceover}\"\n"
         f"What the viewer should see: {scene.footage_query}\n\n"
-        "Below are numbered still frames from candidate clips. Choose the ONE that clearly shows this exact "
-        "step (for makeup: a woman doing it on her face). Reject anything off-topic, odd, unappetising, "
-        "messy, busy, outdoors or scenic, text-heavy, or that would feel out of place on a calm beauty and "
-        "home channel. If none fits well, answer 0 — a plain background is better than a wrong image.")}]
+        + ("Below are numbered still frames from candidate clips for a guided MEDITATION. Choose the ONE most "
+           "peaceful, beautiful, slow nature or calm scene that fits the words. Reject anything busy, dark or "
+           "gloomy, with people talking, text, vehicles, or anything unsettling. "
+           if fmt == "meditation" else
+           "Below are numbered still frames from candidate clips. Choose the ONE that clearly shows this exact "
+           "step (for makeup: a woman doing it on her face). Reject anything off-topic, odd, unappetising, "
+           "messy, busy, outdoors or scenic, text-heavy, or that would feel out of place on a calm beauty and "
+           "home channel. ")
+        + "If none fits well, answer 0 — a plain background is better than a wrong image.")}]
     for i, c in enumerate(candidates, start=1):
         content.append({"type": "text", "text": f"Image {i}:"})
         content.append({"type": "image", "source": {"type": "base64", "media_type": _media_type(c["thumb_bytes"]),

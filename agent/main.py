@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import random
 import os
 import re
 import sys
@@ -21,7 +22,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from editor import SceneMedia, render_short  # noqa: E402
-from media import audio_duration, find_footage, make_silence, make_voiceover  # noqa: E402
+from media import audio_duration, find_footage, make_calm_music, make_silence, make_voiceover  # noqa: E402
 from writer import Scene, ShortSpec  # noqa: E402
 
 AGENT = Path(__file__).resolve().parent
@@ -44,7 +45,9 @@ PILLARS = {
     "family": "family life with kids (routines, games, calm parenting)",
     "beauty": "quick beauty (makeup, skincare, hair)",
     "mind": "feeling good (mental load, small self-care rituals)",
+    "meditation": "a short guided meditation for inner calm",
 }
+FORMAT_OF = {"meditation": "meditation"}  # every other group uses the "tips" format
 
 
 def next_jobs(state: dict, count: int, make_now: list[str]) -> list[dict]:
@@ -123,6 +126,7 @@ def main() -> int:
         import anthropic
         require("ANTHROPIC_API_KEY")
         eleven_key, voice_id = require("ELEVENLABS_API_KEY"), require("ELEVENLABS_VOICE_ID")
+        calm_voice_id = os.environ.get("ELEVENLABS_MEDITATION_VOICE_ID", "").strip() or voice_id
         # Stock footage: Pixabay (preferred) or Pexels — whichever key is set.
         if os.environ.get("PIXABAY_API_KEY", "").strip():
             stock_provider, stock_key = "pixabay", os.environ["PIXABAY_API_KEY"].strip()
@@ -142,6 +146,10 @@ def main() -> int:
     for job in jobs:
         try:
             print(f"\n=== {job['id']} ===", flush=True)
+            fmt = FORMAT_OF.get(job.get("pillar", ""), "tips")
+            med = cfg.get("meditation") or {}
+            voice_cfg = {**cfg["voice"], **(med.get("voice") or {})} if fmt == "meditation" else cfg["voice"]
+            style_cfg = {**cfg["style"], **(med.get("style") or {})} if fmt == "meditation" else cfg["style"]
             # 1. Script → scene plan
             if args.test:
                 spec = test_spec()
@@ -150,7 +158,7 @@ def main() -> int:
                 avoid = [d.get("title", "") for d in state["done"]]
                 spec = write_spec(client=client, model=cfg["claude"]["model"], effort=cfg["claude"]["effort"],
                                   script_markdown=job.get("script"), topic=job.get("topic"), avoid_titles=avoid,
-                                  pillar=PILLARS.get(job.get("pillar", ""), ""))
+                                  pillar=PILLARS.get(job.get("pillar", ""), ""), fmt=fmt)
             print(f"Title: {spec.title}", flush=True)
 
             work = OUTPUT / f"{dt.date.today().isoformat()}-{slugify(spec.title)}"
@@ -164,25 +172,37 @@ def main() -> int:
                 if args.test:
                     make_silence(sc.voiceover, audio)
                 else:
-                    make_voiceover(sc.voiceover, audio, api_key=eleven_key, voice_id=voice_id, cfg=cfg["voice"])
+                    make_voiceover(sc.voiceover, audio, api_key=eleven_key,
+                                   voice_id=calm_voice_id if fmt == "meditation" else voice_id, cfg=voice_cfg)
                 secs = audio_duration(audio)
                 clip = None
                 if not args.test:
                     from writer import pick_clip
                     clip = find_footage(sc.footage_query, secs, work / f"clip{i:02d}.mp4",
                                         provider=stock_provider, api_key=stock_key, used_ids=used,
+                                        allow_nature=(fmt == "meditation"),
                                         choose=lambda cands, sc=sc: pick_clip(client=client, model=cfg["claude"]["model"],
-                                                                              scene=sc, candidates=cands))
+                                                                              scene=sc, candidates=cands, fmt=fmt))
                     print(f"  scene {i + 1}: {'clip' if clip else 'no good clip → plain background'}", flush=True)
-                scenes.append(SceneMedia(sc.voiceover, sc.on_screen_text, audio, secs, clip))
+                silence = min(8.0, max(0.0, float(sc.silence_after or 0))) if fmt == "meditation" else 0.0
+                scenes.append(SceneMedia(sc.voiceover, sc.on_screen_text, audio, secs, clip, silence))
 
             # 4. Edit
-            music = cfg["style"].get("music_file") or ""
-            final = render_short(scenes, work / "final.mp4", work, style=cfg["style"],
-                                 pause=float(cfg["voice"].get("pause_after_scene", 0.25)),
-                                 timer_seconds=spec.timer_seconds, music=(REPO / music) if music else None,
-                                 music_volume=float(cfg["style"].get("music_volume", 0.08)),
-                                 topic=spec.topic_label)
+            pause = float(voice_cfg.get("pause_after_scene", 0.25))
+            music_path, music_volume = None, float(cfg["style"].get("music_volume", 0.08))
+            if fmt == "meditation":
+                folder = REPO / (med.get("music_folder") or "agent/music/meditation")
+                tracks = sorted(p for p in folder.glob("*") if p.suffix.lower() in {".mp3", ".m4a", ".wav"}) \
+                    if folder.is_dir() else []
+                total = sum(s.audio_seconds + pause + s.silence_after for s in scenes)
+                music_path = random.choice(tracks) if tracks else make_calm_music(total + 1, work / "music.mp3")
+                music_volume = float(med.get("music_volume", 0.35))
+                print(f"  music: {music_path.name}", flush=True)
+            elif cfg["style"].get("music_file"):
+                music_path = REPO / cfg["style"]["music_file"]
+            final = render_short(scenes, work / "final.mp4", work, style=style_cfg, pause=pause,
+                                 timer_seconds=spec.timer_seconds, music=music_path,
+                                 music_volume=music_volume, topic=spec.topic_label)
             length = audio_duration(final)
             print(f"Video: {final} ({length:.1f}s)", flush=True)
 

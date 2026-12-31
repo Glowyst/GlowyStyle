@@ -40,6 +40,25 @@ def make_voiceover(text: str, out: Path, *, api_key: str, voice_id: str, cfg: di
     return out
 
 
+def make_calm_music(seconds: float, out: Path) -> Path:
+    """A soft, slowly breathing ambient pad (no copyright issues) for meditation Shorts without a music file."""
+    tones = [(110.0, 0.30), (164.81, 0.22), (220.0, 0.16), (277.18, 0.10), (329.63, 0.07)]
+    inputs, labels = [], []
+    for n, (freq, vol) in enumerate(tones):
+        inputs += ["-f", "lavfi", "-i", f"sine=frequency={freq}:sample_rate=44100:duration={seconds + 2:.2f}"]
+        # each tone swells slowly at its own pace, so the pad "breathes"
+        rate, phase = 0.04 + n * 0.017, n * 1.3
+        labels.append(f"[{n}:a]volume='{vol}*(0.65+0.35*sin(2*PI*{rate:.3f}*t+{phase:.1f}))':eval=frame[t{n}]")
+    graph = (";".join(labels) + ";" + "".join(f"[t{n}]" for n in range(len(tones)))
+             + f"amix=inputs={len(tones)}:normalize=0,lowpass=f=900,"
+               "aecho=0.8:0.85:1200|1900:0.35|0.25,volume=11dB,alimiter=limit=0.5,"
+             + f"afade=t=in:d=3,afade=t=out:st={max(0.0, seconds - 4):.2f}:d=4,"
+               "aformat=channel_layouts=stereo[out]")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", graph, "-map", "[out]",
+                    "-t", f"{seconds:.2f}", "-c:a", "libmp3lame", "-q:a", "3", str(out)], check=True)
+    return out
+
+
 def make_silence(text: str, out: Path) -> Path:
     """Test mode: silent audio as long as the text would take to say (~2.6 words/sec)."""
     seconds = max(2.0, len(text.split()) / 2.6)
@@ -59,24 +78,26 @@ def _download(url: str, out: Path) -> Path:
     return out
 
 
-# Clips tagged with any of these are skipped: no scenery, nothing sped up, nothing off-topic.
-SKIP_TAGS = {
-    # scenery / nature
+# Clips tagged with any of these are skipped. Nature is allowed only for meditation Shorts.
+NATURE_TAGS = {
     "nature", "landscape", "forest", "tree", "trees", "mountain", "mountains", "sea", "ocean", "beach",
     "sky", "clouds", "cloud", "sunset", "sunrise", "waterfall", "river", "lake", "flower", "flowers",
     "field", "meadow", "grass", "garden", "park", "animal", "animals", "bird", "birds", "insect",
-    "butterfly", "snow", "rain", "drone", "aerial", "scenery", "outdoor", "outdoors", "wildlife",
-    "leaves", "autumn", "waves", "desert",
+    "butterfly", "snow", "rain", "scenery", "outdoor", "outdoors", "wildlife", "leaves", "autumn",
+    "waves", "desert",
+}
+ALWAYS_SKIP_TAGS = {
     # fast / restless footage
     "timelapse", "time-lapse", "hyperlapse", "lapse", "fast", "speed", "rush", "traffic", "busy",
+    "drone", "aerial", "fpv",
     # clearly off-topic for this channel
     "meat", "butcher", "blood", "knife", "steak", "raw", "fish", "slaughter",
 }
 
 
-def _skip(tags: str) -> bool:
+def _skip(tags: str, allow_nature: bool = False) -> bool:
     words = {w.strip().lower() for tag in (tags or "").split(",") for w in tag.split()}
-    return bool(words & SKIP_TAGS)
+    return bool(words & (ALWAYS_SKIP_TAGS if allow_nature else ALWAYS_SKIP_TAGS | NATURE_TAGS))
 
 
 def _queries(query: str) -> list[str]:
@@ -88,7 +109,7 @@ def _queries(query: str) -> list[str]:
     return list(dict.fromkeys(out))
 
 
-def _pixabay_candidates(query: str, api_key: str, used_ids: set) -> list[dict]:
+def _pixabay_candidates(query: str, api_key: str, used_ids: set, allow_nature: bool = False) -> list[dict]:
     found = []
     for q in _queries(query):
         r = requests.get("https://pixabay.com/api/videos/",
@@ -99,7 +120,7 @@ def _pixabay_candidates(query: str, api_key: str, used_ids: set) -> list[dict]:
             raise RuntimeError(f"Pixabay error {r.status_code}: {r.text[:300]}")
         for h in r.json().get("hits", []):
             key = ("pixabay", h.get("id"))
-            if key in used_ids or key in {c["key"] for c in found} or _skip(h.get("tags", "")):
+            if key in used_ids or key in {c["key"] for c in found} or _skip(h.get("tags", ""), allow_nature):
                 continue
             variants = [v for v in (h.get("videos") or {}).values()
                         if v.get("url") and min(v.get("width") or 0, v.get("height") or 0) >= 720]
@@ -116,7 +137,7 @@ def _pixabay_candidates(query: str, api_key: str, used_ids: set) -> list[dict]:
     return found
 
 
-def _pexels_candidates(query: str, api_key: str, used_ids: set) -> list[dict]:
+def _pexels_candidates(query: str, api_key: str, used_ids: set, allow_nature: bool = False) -> list[dict]:
     found = []
     for q in _queries(query):
         r = requests.get("https://api.pexels.com/videos/search",
@@ -151,7 +172,7 @@ def fetch_thumbnail(url: str | None) -> bytes | None:
 
 
 def find_footage(query: str, min_seconds: float, out: Path, *, provider: str, api_key: str, used_ids: set,
-                 choose=None, max_candidates: int = 8) -> Path | None:
+                 choose=None, max_candidates: int = 8, allow_nature: bool = False) -> Path | None:
     """Find a stock clip that really shows `query`.
 
     Candidates come from Pixabay or Pexels; long-enough clips first. `choose(candidates)` looks at their
@@ -159,7 +180,7 @@ def find_footage(query: str, min_seconds: float, out: Path, *, provider: str, ap
     Returns None when nothing suitable is found — the editor then shows a calm plain background
     instead of a wrong image.
     """
-    cands = (_pixabay_candidates if provider == "pixabay" else _pexels_candidates)(query, api_key, used_ids)
+    cands = (_pixabay_candidates if provider == "pixabay" else _pexels_candidates)(query, api_key, used_ids, allow_nature)
     cands.sort(key=lambda c: (c["duration"] < min_seconds, -c["duration"]))
     cands = cands[:max_candidates]
     if not cands:

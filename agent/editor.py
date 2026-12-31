@@ -16,6 +16,7 @@ class SceneMedia:
     audio: Path
     audio_seconds: float
     clip: Path | None  # None = plain brand-colour background
+    silence_after: float = 0.0  # extra seconds of quiet (music only) after the narration
 
 
 def _hex(c: str) -> str:
@@ -98,7 +99,7 @@ def render_scene(scene: SceneMedia, out: Path, workdir: Path, idx: int, *, style
     font_title = style.get("font_title") or style.get("font")
     font_cap = style.get("font_caption") or style.get("font")
     coral = _hex(style["coral"])
-    duration = scene.audio_seconds + pause
+    duration = scene.audio_seconds + pause + scene.silence_after
     speed = float(style.get("footage_speed", 1.0)) if scene.clip else 1.0
     base = ([f"setpts=PTS/{speed}"] if speed != 1.0 else []) + [
         f"scale={W}:{H}:force_original_aspect_ratio=increase", f"crop={W}:{H}", f"fps={FPS}", "setsar=1"]
@@ -156,6 +157,8 @@ def render_scene(scene: SceneMedia, out: Path, workdir: Path, idx: int, *, style
         filters.append(f"drawbox=x={W - 66 - 110}:y=150:w=110:h=3:color={coral}@0.95:t=fill")
 
     script = workdir / f"s{idx:02d}_filter.txt"
+    if style.get("crossfade"):
+        base += [f"fade=t=in:st=0:d=0.8", f"fade=t=out:st={max(0.0, duration - 0.8):.3f}:d=0.8"]
     script.write_text(f"[0:v]{','.join(base)}[bg];[2:v]format=rgba[sh];[bg][sh]overlay=0:0,"
                       f"{','.join(filters)},format=yuv420p[v];[1:a]apad,aresample=44100[a]", encoding="utf-8")
 
@@ -175,12 +178,12 @@ def render_scene(scene: SceneMedia, out: Path, workdir: Path, idx: int, *, style
 def render_short(scenes: list[SceneMedia], out: Path, workdir: Path, *, style: dict, pause: float,
                  timer_seconds: int, music: Path | None = None, music_volume: float = 0.08,
                  topic: str = "") -> Path:
-    total = sum(s.audio_seconds + pause for s in scenes)
+    total = sum(s.audio_seconds + pause + s.silence_after for s in scenes)
     parts, offset = [], 0.0
     for i, scene in enumerate(scenes):
         parts.append(render_scene(scene, workdir / f"scene{i:02d}.mp4", workdir, i, style=style, pause=pause,
                                   timer_seconds=timer_seconds, offset=offset, total=total, topic=topic))
-        offset += scene.audio_seconds + pause
+        offset += scene.audio_seconds + pause + scene.silence_after
 
     listing = workdir / "concat.txt"
     listing.write_text("".join(f"file '{p.name}'\n" for p in parts), encoding="utf-8")
@@ -189,9 +192,14 @@ def render_short(scenes: list[SceneMedia], out: Path, workdir: Path, *, style: d
                     "-c", "copy", str(joined)], check=True)
 
     if music and music.exists():
+        # Music under the voice: it dips a little while she speaks and comes back up in the silences.
+        graph = (f"[1:a]volume={music_volume},aformat=channel_layouts=stereo[m0];"
+                 "[0:a]asplit[v1][v2];"
+                 "[m0][v2]sidechaincompress=threshold=0.05:ratio=3:attack=150:release=1200[m];"
+                 "[v1][m]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,"
+                 "afade=t=out:st={:.2f}:d=2[a]".format(max(0.0, total - 2)))
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(joined), "-stream_loop", "-1",
-                        "-i", str(music), "-filter_complex",
-                        f"[1:a]volume={music_volume}[m];[0:a][m]amix=inputs=2:duration=first:dropout_transition=0[a]",
+                        "-i", str(music), "-filter_complex", graph,
                         "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k",
                         str(out)], check=True)
     else:

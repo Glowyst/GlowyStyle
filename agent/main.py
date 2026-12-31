@@ -39,21 +39,40 @@ def load_state() -> dict:
     return json.loads(STATE.read_text()) if STATE.exists() else {"done": []}
 
 
-def next_jobs(state: dict, count: int) -> list[dict]:
+PILLARS = {
+    "house": "running the house (cleaning, laundry, cooking, organizing)",
+    "family": "family life with kids (routines, games, calm parenting)",
+    "beauty": "quick beauty (makeup, skincare, hair)",
+    "mind": "feeling good (mental load, small self-care rituals)",
+}
+
+
+def next_jobs(state: dict, count: int, make_now: list[str]) -> list[dict]:
+    """Next Shorts to make: alternates between the enabled pillars, top to bottom within each."""
     done = {d["id"] for d in state["done"]}
-    jobs = []
-    for md in sorted((REPO / "shorts").glob("*.md")):
-        if f"short:{md.stem}" not in done:
-            jobs.append({"id": f"short:{md.stem}", "script": md.read_text(encoding="utf-8")})
-    topics = yaml.safe_load((AGENT / "topics.yaml").read_text(encoding="utf-8")) or []
-    for t in topics:
-        if f"topic:{t}" not in done:
-            jobs.append({"id": f"topic:{t}", "topic": t})
-    n = 0
-    while len(jobs) < count:
-        n += 1
-        jobs.append({"id": f"auto:{dt.date.today().isoformat()}-{n}"})
-    return jobs[:count]
+    groups = yaml.safe_load((AGENT / "topics.yaml").read_text(encoding="utf-8")) or {}
+    queues: dict[str, list[dict]] = {}
+    for pillar in make_now:
+        q = []
+        for item in groups.get(pillar) or []:
+            if isinstance(item, dict) and item.get("script"):
+                md = REPO / "shorts" / f"{item['script']}.md"
+                job = {"id": f"short:{md.stem}", "script": md.read_text(encoding="utf-8")} if md.exists() else None
+            else:
+                job = {"id": f"topic:{item}", "topic": str(item)}
+            if job and job["id"] not in done:
+                q.append({**job, "pillar": pillar})
+        queues[pillar] = q
+    jobs, n, turn = [], 0, 0
+    while len(jobs) < count and make_now:
+        pillar = make_now[turn % len(make_now)]
+        turn += 1
+        if queues[pillar]:
+            jobs.append(queues[pillar].pop(0))
+        else:
+            n += 1
+            jobs.append({"id": f"auto:{pillar}:{dt.date.today().isoformat()}-{n}", "pillar": pillar})
+    return jobs
 
 
 def test_spec() -> ShortSpec:
@@ -112,7 +131,7 @@ def main() -> int:
         else:
             sys.exit("Missing setting: PIXABAY_API_KEY (or PEXELS_API_KEY). See agent/README.md.")
         client = anthropic.Anthropic()
-        jobs = next_jobs(state, count)
+        jobs = next_jobs(state, count, list(cfg.get("make_now") or ["house", "family"]))
 
     report = [f"# 5-Minute agent — {dt.date.today().isoformat()}", ""]
     if not upload and not args.test:
@@ -130,7 +149,8 @@ def main() -> int:
                 from writer import write_spec
                 avoid = [d.get("title", "") for d in state["done"]]
                 spec = write_spec(client=client, model=cfg["claude"]["model"], effort=cfg["claude"]["effort"],
-                                  script_markdown=job.get("script"), topic=job.get("topic"), avoid_titles=avoid)
+                                  script_markdown=job.get("script"), topic=job.get("topic"), avoid_titles=avoid,
+                                  pillar=PILLARS.get(job.get("pillar", ""), ""))
             print(f"Title: {spec.title}", flush=True)
 
             work = OUTPUT / f"{dt.date.today().isoformat()}-{slugify(spec.title)}"

@@ -1,19 +1,39 @@
-# New Short ideas. The agent first turns every script in /shorts into a video,
-# then works through this list from top to bottom. When the list is empty,
-# Claude picks a fresh topic that fits the channel by itself.
-# Add, remove or reorder freely.
-- "The 2-minute kitchen counter rule that keeps my house looking clean"
-- "What I pack in my car self-care kit (under $20)"
-- "3 freezer breakfasts I make once and use all month"
-- "The sock basket trick that ended our lost-sock drama"
-- "How I do a 5-minute toy reset with my kids every night"
-- "One-pan dinner for nights when I'm exhausted"
-- "My 3-question brain dump before bed"
-- "The 60-second bathroom wipe-down I do every morning"
-- "Lunchbox system: 5 lunches in 15 minutes on Sunday"
-- "The 'one in, one out' rule for kids' toys"
-- "A 2-minute stretch I do while the coffee brews"
-- "How I plan a week of dinners in 5 minutes"
-- "The doorway drop-zone that saves 10 minutes every morning"
-- "My 5-minute Friday reset for a calmer weekend"
-- "3 no-prep rainy-day games for little kids"
+# The Shorts the agent makes, grouped by pillar.
+# - "script: <file name>" turns an existing script from /shorts into a video.
+# - A plain line is a new topic: Claude writes the script itself.
+# Which groups are made right now is set in config.yaml → make_now.
+# Within the groups the agent alternates (house, family, house, family, …), top to bottom.
+# When a group is empty, Claude picks a fresh topic for that pillar by itself.
+
+house:
+  - script: 03-10-minute-evening-reset
+  - script: 06-one-basket-laundry-system
+  - script: 09-15-minute-dinner-plan
+  - "The 2-minute kitchen counter rule that keeps my house looking clean"
+  - "The sock basket trick that ended our lost-sock drama"
+  - "One-pan dinner for nights when I'm exhausted"
+  - "The 60-second bathroom wipe-down I do every morning"
+  - "How I plan a week of dinners in 5 minutes"
+  - "3 freezer breakfasts I make once and use all month"
+  - "My 5-minute Friday reset for a calmer weekend"
+
+family:
+  - script: 04-kids-out-the-door-without-yelling
+  - script: 05-5-minute-family-game
+  - "How I do a 5-minute toy reset with my kids every night"
+  - "Lunchbox system: 5 lunches in 15 minutes on Sunday"
+  - "The 'one in, one out' rule for kids' toys"
+  - "The doorway drop-zone that saves 10 minutes every morning"
+  - "3 no-prep rainy-day games for little kids"
+
+beauty:
+  - script: 01-3-minute-makeup-tired-morning
+  - script: 02-skincare-swap-30s
+  - script: 08-hair-done-in-2-minutes
+
+mind:
+  - script: 07-good-enough-rule
+  - script: 10-self-care-between-pickups
+  - "What I pack in my car self-care kit (under $20)"
+  - "My 3-question brain dump before bed"
+  - "A 2-minute stretch I do while the coffee brews"

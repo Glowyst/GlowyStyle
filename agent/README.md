@@ -6,7 +6,7 @@ Deze agent maakt **elke maandag automatisch 3 faceless Shorts** en zet ze **priv
 
 | Stap | Wat er gebeurt | Dienst |
 |---|---|---|
-| 1 | Kiest het volgende script uit `shorts/`, dan uit `agent/topics.yaml`. Zijn die op, dan bedenkt Claude zelf een passend onderwerp. | Claude |
+| 1 | Kiest om en om een huishoud- en een gezins-Short uit `agent/topics.yaml`. Is een groep op, dan bedenkt Claude zelf een passend onderwerp. | Claude |
 | 2 | Maakt een Amerikaans-Engelse voiceover per scène | ElevenLabs |
 | 3 | Zoekt passende faceless stockbeelden (handen, keuken, wasmand…) | Pixabay (gratis) |
 | 4 | Monteert een verticale video (1080×1920) met grote tekst, ondertitels, je koraal timer en het "5-MINUTE"-label | ffmpeg |
@@ -98,7 +98,8 @@ Het verslag staat in GitHub bij de run, onder **Summary**.
 |---|---|
 | Aantal Shorts per week | `agent/config.yaml` → `shorts_per_run` |
 | Dag en tijd waarop de agent draait | `.github/workflows/make-shorts.yml` → `cron` |
-| Nieuwe onderwerpen | `agent/topics.yaml`: één regel per idee |
+| Welke soort Shorts nu gemaakt worden | `agent/config.yaml` → `make_now` (nu: `house`, `family`; later ook `beauty`, `mind`) |
+| Nieuwe onderwerpen en volgorde | `agent/topics.yaml`: per groep één regel per idee |
 | Kleuren, timer aan/uit, lettertypes | `agent/config.yaml` → `style` |
 | Hoe vrolijk/snel de stem klinkt | `agent/config.yaml` → `voice` → `style`, `stability`, `speed` |
 | Hoe rustig de beelden bewegen | `agent/config.yaml` → `style` → `footage_speed` (0.85 = iets vertraagd) |

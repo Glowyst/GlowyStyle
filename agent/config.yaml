@@ -6,6 +6,10 @@
 # How many Shorts to make per run (the workflow runs every Monday).
 shorts_per_run: 3
 
+# Which groups from topics.yaml to make now. The agent alternates between them.
+# Options: house, family, beauty, mind. Add beauty once your own makeup clips are in agent/clips/.
+make_now: [house, family]
+
 # YouTube
 youtube:
   privacy: private            # always "private": you approve and publish in YouTube Studio

@@ -66,15 +66,15 @@ Faceless guide:
 
 def write_spec(*, client: anthropic.Anthropic, model: str, effort: str,
                script_markdown: str | None = None, topic: str | None = None,
-               avoid_titles: list[str] | None = None) -> ShortSpec:
+               avoid_titles: list[str] | None = None, pillar: str = "") -> ShortSpec:
     if script_markdown:
-        task = ("Turn this existing script into a faceless Short. Keep its hook, tips and tone, "
+        task = ("Turn this existing script into a Short. Keep its hook, tips and tone, "
                 "use its 'Faceless version' section where present, and keep the title close to the original.\n\n"
                 + script_markdown)
     elif topic:
-        task = f"Write a brand-new faceless Short about: {topic}"
+        task = f"Write a brand-new Short about: {topic}"
     else:
-        task = ("Pick a fresh, useful topic that fits the channel's three pillars and write a faceless Short about it. "
+        task = (f"Pick a fresh, useful topic about {pillar or 'one of the channel pillars'} and write a Short about it. "
                 "Do NOT repeat any of these existing titles:\n- " + "\n- ".join(avoid_titles or []))
 
     response = client.beta.messages.parse(

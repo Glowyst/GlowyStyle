@@ -18,8 +18,10 @@ youtube:
 # Voice (ElevenLabs). The voice ID is set as a GitHub variable: ELEVENLABS_VOICE_ID
 voice:
   model_id: eleven_multilingual_v2
-  stability: 0.45
+  stability: 0.32              # lower = livelier, more expressive (0.0 - 1.0)
   similarity_boost: 0.8
+  style: 0.45                  # higher = more upbeat delivery (0.0 - 1.0)
+  speed: 1.05                  # 1.0 = normal speaking speed
   pause_after_scene: 0.25      # seconds of silence between scenes
 
 # Look & feel (brand colors from channel/brand-guide.md)
@@ -27,8 +29,12 @@ style:
   coral: "#FF6F59"
   espresso: "#3B2A25"
   cream: "#F7F1EA"
-  font: /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+  # Thin, elegant fonts (installed by the workflow: fonts-lato)
+  font_title: /usr/share/fonts/truetype/lato/Lato-Light.ttf
+  font_caption: /usr/share/fonts/truetype/lato/Lato-Regular.ttf
   show_timer: true
+  # Footage speed: 0.85 = a little slower and calmer than real time, 1.0 = normal
+  footage_speed: 0.85
   # Optional: path (inside the repo) to a royalty-free music file from the
   # YouTube Audio Library, e.g. agent/music/soft-morning.mp3. Leave empty for none.
   music_file: ""

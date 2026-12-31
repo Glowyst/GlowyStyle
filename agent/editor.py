@@ -28,7 +28,12 @@ def _esc_path(p: Path) -> str:
 
 
 def _text_lines(text: str, width: int) -> list[str]:
-    return textwrap.wrap(text, width=width, break_long_words=False) or []
+    """Wrap into balanced lines (e.g. 'ONE PRODUCT, / TWO JOBS' instead of 'ONE PRODUCT, TWO / JOBS')."""
+    if len(text) <= width:
+        return [text] if text else []
+    n = -(-len(text) // width)                      # number of lines needed
+    target = -(-len(text) // n) + 2
+    return textwrap.wrap(text, width=max(target, max(len(w) for w in text.split())), break_long_words=False)
 
 
 def _caption_chunks(text: str, max_chars: int = 22) -> list[str]:
@@ -45,68 +50,108 @@ def _caption_chunks(text: str, max_chars: int = 22) -> list[str]:
 
 
 def _drawtext(textfile: Path, *, font: str, size: int, color: str, x: str, y: str,
-              box: str | None = None, enable: str | None = None) -> str:
+              enable: str | None = None, spacing: int = 0) -> str:
+    # Thin text with a soft shadow instead of heavy boxes, so it sits *in* the image.
     opts = [f"fontfile='{font}'", f"textfile='{_esc_path(textfile)}'", "expansion=none",
-            f"fontsize={size}", f"fontcolor={color}", f"x={x}", f"y={y}"]
-    if box:
-        opts += ["box=1", f"boxcolor={box}", "boxborderw=22"]
-    else:
-        opts += ["borderw=4", "bordercolor=black@0.55"]
+            f"fontsize={size}", f"fontcolor={color}", f"x={x}", f"y={y}",
+            "shadowcolor=black@0.45", "shadowx=2", "shadowy=3"]
+    if spacing:
+        opts.append(f"line_spacing={spacing}")
     if enable:
         opts.append(f"enable='{enable}'")
     return "drawtext=" + ":".join(opts)
 
 
+def _average_color(clip: Path | None, fallback: str) -> tuple[int, int, int]:
+    """The clip's average colour, used to tint the soft shading so it matches the image."""
+    if clip:
+        try:
+            raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", "0.5", "-i", str(clip),
+                                  "-frames:v", "1", "-vf", "scale=1:1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                                 check=True, capture_output=True).stdout
+            if len(raw) >= 3:
+                return raw[0], raw[1], raw[2]
+        except subprocess.CalledProcessError:
+            pass
+    c = fallback.lstrip("#")
+    return int(c[0:2], 16), int(c[2:4], 16), int(c[4:6], 16)
+
+
+def _shade_image(out: Path, rgb: tuple[int, int, int]) -> Path:
+    """A transparent PNG that softly darkens the text areas (top and bottom) in a deep tint of the
+    clip's own colour, so the thin text stays readable and still matches the image."""
+    lum = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]
+    boost = 1.0 + max(0.0, (lum - 110) / 145) * 0.45      # brighter footage → a bit more shading
+    r, g, b = (int(v * 0.22) for v in rgb)
+    top, bot = min(235, int(165 * boost)), min(240, int(185 * boost))
+    alpha = (f"if(lt(Y,{H}*0.26),{top},"
+             f"if(lt(Y,{H}*0.38),{top}*pow(1-(Y-{H}*0.26)/({H}*0.12),1.5),"
+             f"if(gt(Y,{H}*0.72),{bot},"
+             f"if(gt(Y,{H}*0.61),{bot}*pow((Y-{H}*0.61)/({H}*0.11),1.5),0))))")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", f"color=c=black:s={W}x{H},format=rgba",
+                    "-vf", f"geq=r={r}:g={g}:b={b}:a='{alpha}'", "-frames:v", "1", str(out)], check=True)
+    return out
+
+
 def render_scene(scene: SceneMedia, out: Path, workdir: Path, idx: int, *, style: dict,
                  pause: float, timer_seconds: int, offset: float, total: float) -> Path:
-    font = style["font"]
+    font_title = style.get("font_title") or style.get("font")
+    font_cap = style.get("font_caption") or style.get("font")
+    coral = _hex(style["coral"])
     duration = scene.audio_seconds + pause
-    filters = [f"scale={W}:{H}:force_original_aspect_ratio=increase", f"crop={W}:{H}",
-               f"fps={FPS}", "setsar=1", "format=yuv420p"]
+    speed = float(style.get("footage_speed", 1.0)) if scene.clip else 1.0
+    base = ([f"setpts=PTS/{speed}"] if speed != 1.0 else []) + [
+        f"scale={W}:{H}:force_original_aspect_ratio=increase", f"crop={W}:{H}", f"fps={FPS}", "setsar=1"]
+    shade = _shade_image(workdir / f"s{idx:02d}_shade.png", _average_color(scene.clip, style["espresso"]))
+    filters = []
 
     def tf(name: str, text: str) -> Path:
         p = workdir / f"s{idx:02d}_{name}.txt"
         p.write_text(text, encoding="utf-8")
         return p
 
-    # Brand tag (top left)
-    filters.append(_drawtext(tf("brand", "5-MINUTE"), font=font, size=40, color=_hex(style["cream"]),
-                             x="60", y="90"))
+    # Brand tag (top left), thin and spaced out
+    filters.append(_drawtext(tf("brand", "5 - M I N U T E"), font=font_title, size=34,
+                             color=_hex(style["cream"]), x="64", y="96"))
 
-    # Big on-screen text (upper third), one centred line at a time
-    for n, line in enumerate(_text_lines(scene.on_screen_text.upper(), 16)):
-        filters.append(_drawtext(tf(f"title{n}", line), font=font, size=84, color="white",
-                                 x="(w-tw)/2", y=f"{int(H * 0.20) + n * 125}",
-                                 box=f"{_hex(style['coral'])}@0.92"))
+    # On-screen text (upper third): thin, centred, with a fine coral line underneath
+    lines = _text_lines(scene.on_screen_text.upper(), 18)
+    top = int(H * 0.19)
+    for n, line in enumerate(lines):
+        filters.append(_drawtext(tf(f"title{n}", line), font=font_title, size=88, color="white",
+                                 x="(w-tw)/2", y=f"{top + n * 112}"))
+    if lines:
+        filters.append(f"drawbox=x={W // 2 - 70}:y={top + len(lines) * 112 + 22}:w=140:h=4:color={coral}@0.95:t=fill")
 
-    # Word-by-word style captions (lower third), timed over the voiceover
-    chunks = _caption_chunks(scene.voiceover)
+    # Captions (lower third), timed over the voiceover
+    chunks = _caption_chunks(scene.voiceover, 24)
     total_chars = sum(len(c) for c in chunks) or 1
     t = 0.0
     for n, chunk in enumerate(chunks):
         d = scene.audio_seconds * len(chunk) / total_chars
-        filters.append(_drawtext(tf(f"cap{n}", chunk), font=font, size=66, color="white",
-                                 x="(w-tw)/2", y=f"{int(H * 0.68)}",
-                                 box=f"{_hex(style['espresso'])}@0.70",
+        filters.append(_drawtext(tf(f"cap{n}", chunk), font=font_cap, size=62, color="white",
+                                 x="(w-tw)/2", y=f"{int(H * 0.70)}",
                                  enable=f"between(t,{t:.3f},{t + d:.3f})"))
         t += d
 
-    # Countdown timer (top right): maps the Short's length onto the routine's length
+    # Countdown timer (top right): thin digits with a fine coral line, maps the Short onto the routine
     if style.get("show_timer", True) and timer_seconds > 0:
         rem = rf"max(0\,{timer_seconds}*(1-({offset:.3f}+t)/{total:.3f}))"
         text = rf"%{{eif\:trunc({rem}/60)\:d}}\:%{{eif\:mod(trunc({rem})\,60)\:d\:2}}"
-        filters.append(
-            f"drawtext=fontfile='{font}':text='{text}':fontsize=54:fontcolor=white:"
-            f"box=1:boxcolor={_hex(style['coral'])}:boxborderw=18:x=w-tw-70:y=82")
+        filters.append(f"drawtext=fontfile='{font_title}':text='{text}':fontsize=52:fontcolor=white:"
+                       f"shadowcolor=black@0.45:shadowx=2:shadowy=3:x=w-tw-66:y=84")
+        filters.append(f"drawbox=x={W - 66 - 110}:y=150:w=110:h=3:color={coral}@0.95:t=fill")
 
     script = workdir / f"s{idx:02d}_filter.txt"
-    script.write_text(f"[0:v]{','.join(filters)}[v];[1:a]apad,aresample=44100[a]", encoding="utf-8")
+    script.write_text(f"[0:v]{','.join(base)}[bg];[2:v]format=rgba[sh];[bg][sh]overlay=0:0,"
+                      f"{','.join(filters)},format=yuv420p[v];[1:a]apad,aresample=44100[a]", encoding="utf-8")
 
     if scene.clip:
         video_in = ["-stream_loop", "-1", "-i", str(scene.clip)]
     else:
-        video_in = ["-f", "lavfi", "-i", f"color=c={_hex(style['cream'])}:s={W}x{H}:r={FPS}"]
+        video_in = ["-f", "lavfi", "-i", f"color=c={_hex(style['espresso'])}:s={W}x{H}:r={FPS}"]
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *video_in, "-i", str(scene.audio),
+                    "-loop", "1", "-i", str(shade),
                     "-filter_complex_script", str(script), "-map", "[v]", "-map", "[a]",
                     "-t", f"{duration:.3f}", "-r", str(FPS),
                     "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p",

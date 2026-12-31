@@ -99,7 +99,9 @@ Het verslag staat in GitHub bij de run, onder **Summary**.
 | Aantal Shorts per week | `agent/config.yaml` → `shorts_per_run` |
 | Dag en tijd waarop de agent draait | `.github/workflows/make-shorts.yml` → `cron` |
 | Nieuwe onderwerpen | `agent/topics.yaml`: één regel per idee |
-| Kleuren, timer aan/uit | `agent/config.yaml` → `style` |
+| Kleuren, timer aan/uit, lettertypes | `agent/config.yaml` → `style` |
+| Hoe vrolijk/snel de stem klinkt | `agent/config.yaml` → `voice` → `style`, `stability`, `speed` |
+| Hoe rustig de beelden bewegen | `agent/config.yaml` → `style` → `footage_speed` (0.85 = iets vertraagd) |
 | Achtergrondmuziek | Zet een mp3 uit de YouTube Audio Library in `agent/music/` en vul `music_file` in |
 | AI-label op YouTube | `agent/config.yaml` → `synthetic_media` (staat aan bij een AI-stem) |
 

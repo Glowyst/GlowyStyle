@@ -35,7 +35,7 @@ jobs:
           cache-dependency-path: agent/requirements.txt
 
       - name: Install ffmpeg and fonts
-        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg fonts-dejavu-core
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg fonts-dejavu-core fonts-lato
 
       - name: Install Python packages
         run: pip install -r agent/requirements.txt

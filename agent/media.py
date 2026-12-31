@@ -1,4 +1,4 @@
-"""Steps 2 and 3 — voiceover (ElevenLabs) and faceless stock footage (Pexels)."""
+"""Steps 2 and 3 — voiceover (ElevenLabs) and faceless stock footage (Pixabay or Pexels)."""
 from __future__ import annotations
 
 import subprocess
@@ -26,8 +26,11 @@ def make_voiceover(text: str, out: Path, *, api_key: str, voice_id: str, cfg: di
         json={
             "text": text,
             "model_id": cfg.get("model_id", "eleven_multilingual_v2"),
-            "voice_settings": {"stability": cfg.get("stability", 0.45),
-                               "similarity_boost": cfg.get("similarity_boost", 0.8)},
+            "voice_settings": {"stability": cfg.get("stability", 0.32),
+                               "similarity_boost": cfg.get("similarity_boost", 0.8),
+                               "style": cfg.get("style", 0.45),
+                               "speed": cfg.get("speed", 1.05),
+                               "use_speaker_boost": True},
         },
         timeout=TIMEOUT,
     )
@@ -64,16 +67,32 @@ def find_footage(query: str, min_seconds: float, out: Path, *, provider: str, ap
     return find_footage_pexels(query, min_seconds, out, api_key=api_key, used_ids=used_ids)
 
 
+# Clips tagged with any of these are skipped: the channel shows home tasks, not scenery.
+NATURE_TAGS = {
+    "nature", "landscape", "forest", "tree", "trees", "mountain", "mountains", "sea", "ocean", "beach",
+    "sky", "clouds", "cloud", "sunset", "sunrise", "waterfall", "river", "lake", "flower", "flowers",
+    "field", "meadow", "grass", "plant", "plants", "garden", "park", "animal", "animals", "bird", "birds",
+    "dog", "cat", "insect", "butterfly", "snow", "rain", "drone", "aerial", "scenery", "outdoor",
+    "outdoors", "wildlife", "leaves", "autumn", "spring", "summer", "winter", "waves", "desert",
+}
+
+
+def _is_nature(hit: dict) -> bool:
+    words = {w.strip().lower() for tag in hit.get("tags", "").split(",") for w in tag.split()}
+    return bool(words & NATURE_TAGS)
+
+
 def find_footage_pixabay(query: str, min_seconds: float, out: Path, *, api_key: str, used_ids: set) -> Path | None:
     """Pixabay video search. Clips are mostly landscape; the editor crops them to 9:16."""
-    for q in (query, " ".join(query.split()[:2])):
+    for q in (query, " ".join(query.split()[:3]), " ".join(query.split()[:2])):
         r = requests.get("https://pixabay.com/api/videos/",
                          params={"key": api_key, "q": q[:100], "video_type": "film",
-                                 "safesearch": "true", "per_page": 20},
+                                 "safesearch": "true", "per_page": 30},
                          timeout=TIMEOUT)
         if r.status_code != 200:
             raise RuntimeError(f"Pixabay error {r.status_code}: {r.text[:300]}")
-        hits = [h for h in r.json().get("hits", []) if ("pixabay", h.get("id")) not in used_ids]
+        hits = [h for h in r.json().get("hits", [])
+                if ("pixabay", h.get("id")) not in used_ids and not _is_nature(h)]
         hits.sort(key=lambda h: (h.get("duration", 0) < min_seconds, -h.get("duration", 0)))
         for h in hits:
             variants = [v for v in (h.get("videos") or {}).values()

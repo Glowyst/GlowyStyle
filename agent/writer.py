@@ -12,7 +12,7 @@ REPO = Path(__file__).resolve().parent.parent
 class Scene(BaseModel):
     voiceover: str = Field(description="What the narrator says in this scene. 1-2 short spoken sentences, American English.")
     on_screen_text: str = Field(description="Big text shown on screen, max 6 words, ALL CAPS. Empty string if none.")
-    footage_query: str = Field(description="2-5 English words to search stock footage. Faceless: hands, objects, rooms, food. Never 'woman face'.")
+    footage_query: str = Field(description="3-5 English words describing the exact action of this step, filmed calmly indoors at home, e.g. 'hands folding towels', 'hands applying concealer', 'loading dishwasher'. Never nature, scenery or faces.")
 
 
 class ShortSpec(BaseModel):
@@ -36,9 +36,14 @@ FACELESS YouTube Shorts: hands, rooms, objects and food on screen, with a warm v
 Rules for every Short:
 - 35-55 seconds of narration in total (about 90-140 spoken words). Never longer.
 - The first scene is a hook that grabs attention in under 2 seconds.
-- Speak like a real, slightly funny, kind friend. No guilt, no perfection, no medical claims.
+- Sound upbeat, positive and encouraging, like a cheerful friend who is smiling while she talks.
+  Light, happy energy; a natural exclamation now and then is welcome. No guilt, no perfection,
+  no medical claims.
 - Skincare or wellness tips are personal experience, never medical advice.
-- Footage queries must describe things a stock site has, and must be faceless.
+- Footage: every scene must SHOW the step being explained, so the viewer sees what to do —
+  close-ups of hands doing the action, in a home (kitchen, bathroom, bedroom, laundry, living room).
+  Calm and slow, not busy. NEVER nature, landscapes, outdoor scenery, plants, flowers, sky, water
+  or animals, and never faces. Write queries a stock video site will have.
 - End with the channel sign-off or a pointer to the channel, in a few words.
 
 Channel brand guide:

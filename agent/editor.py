@@ -17,6 +17,7 @@ class SceneMedia:
     audio_seconds: float
     clip: Path | None  # None = plain brand-colour background
     silence_after: float = 0.0  # extra seconds of quiet (music only) after the narration
+    countdown: float | None = None  # seconds left on this exercise's timer when the scene starts
 
 
 def _hex(c: str) -> str:
@@ -149,7 +150,13 @@ def render_scene(scene: SceneMedia, out: Path, workdir: Path, idx: int, *, style
         t += d
 
     # Countdown timer (top right): thin digits with a fine coral line, maps the Short onto the routine
-    if style.get("show_timer", True) and timer_seconds > 0:
+    if scene.countdown is not None:
+        rem = rf"max(0\,{scene.countdown:.3f}-t)"
+        text = rf"0\:%{{eif\:ceil({rem})\:d\:2}}"
+        filters.append(f"drawtext=fontfile='{font_title}':text='{text}':fontsize=52:fontcolor=white:"
+                       f"shadowcolor=black@0.45:shadowx=2:shadowy=3:x=w-tw-66:y=84")
+        filters.append(f"drawbox=x={W - 66 - 110}:y=150:w=110:h=3:color={coral}@0.95:t=fill")
+    elif style.get("show_timer", True) and timer_seconds > 0:
         rem = rf"max(0\,{timer_seconds}*(1-({offset:.3f}+t)/{total:.3f}))"
         text = rf"%{{eif\:trunc({rem}/60)\:d}}\:%{{eif\:mod(trunc({rem})\,60)\:d\:2}}"
         filters.append(f"drawtext=fontfile='{font_title}':text='{text}':fontsize=52:fontcolor=white:"

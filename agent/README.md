@@ -6,7 +6,7 @@ Deze agent maakt **elke maandag automatisch 3 faceless Shorts** en zet ze **priv
 
 | Stap | Wat er gebeurt | Dienst |
 |---|---|---|
-| 1 | Kiest op volgorde een huishoud-, een gezins- en een meditatie-Short uit `agent/topics.yaml`. Is een groep op, dan bedenkt Claude zelf een passend onderwerp. | Claude |
+| 1 | Kiest op volgorde een huishoud-, een gezins- en een ontspannings-Short (3 oefeningen van 30 sec) uit `agent/topics.yaml`. Is een groep op, dan bedenkt Claude zelf een passend onderwerp. | Claude |
 | 2 | Maakt een Amerikaans-Engelse voiceover per scène | ElevenLabs |
 | 3 | Zoekt passende faceless stockbeelden (handen, keuken, wasmand…) | Pixabay (gratis) |
 | 4 | Monteert een verticale video (1080×1920) met grote tekst, ondertitels, je koraal timer en het "5-MINUTE"-label | ffmpeg |
@@ -98,10 +98,10 @@ Het verslag staat in GitHub bij de run, onder **Summary**.
 |---|---|
 | Aantal Shorts per week | `agent/config.yaml` → `shorts_per_run` |
 | Dag en tijd waarop de agent draait | `.github/workflows/make-shorts.yml` → `cron` |
-| Welke soort Shorts nu gemaakt worden | `agent/config.yaml` → `make_now` (nu: `house`, `family`, `meditation`; later ook `beauty`, `mind`) |
-| Stem, tempo en beelden van de meditatie | `agent/config.yaml` → `meditation` |
-| Muziek voor de meditatie | Zet muziekbestanden in `agent/music/meditation/` (zie de uitleg in die map) |
-| Een aparte, zachtere stem voor meditatie (optioneel) | GitHub-variabele `ELEVENLABS_MEDITATION_VOICE_ID` |
+| Welke soort Shorts nu gemaakt worden | `agent/config.yaml` → `make_now` (nu: `house`, `family`, `relax`; later ook `beauty`, `mind`) |
+| Stem, tempo, beelden en seconden per oefening van de ontspannings-Shorts | `agent/config.yaml` → `relax` |
+| Muziek voor de ontspannings-Shorts | Zet muziekbestanden in `agent/music/relax/` (zie de uitleg in die map) |
+| Een aparte, zachtere stem voor de ontspannings-Shorts (optioneel) | GitHub-variabele `ELEVENLABS_MEDITATION_VOICE_ID` |
 | Nieuwe onderwerpen en volgorde | `agent/topics.yaml`: per groep één regel per idee |
 | Kleuren, timer aan/uit, lettertypes | `agent/config.yaml` → `style` |
 | Hoe vrolijk/snel de stem klinkt | `agent/config.yaml` → `voice` → `style`, `stability`, `speed` |

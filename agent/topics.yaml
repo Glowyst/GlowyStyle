@@ -26,15 +26,17 @@ family:
   - "The doorway drop-zone that saves 10 minutes every morning"
   - "3 no-prep rainy-day games for little kids"
 
-meditation:
-  - "One minute of calm: 4-6 breathing for busy moms"
-  - "Let go of the day: a 1-minute evening meditation"
-  - "Drop your shoulders: a 1-minute tension release"
-  - "A 1-minute morning meditation before the kids wake up"
-  - "You are doing enough: a 1-minute kindness meditation"
-  - "Listen to the rain: a 1-minute calm-down"
-  - "Box breathing in the car before school pickup"
-  - "A 1-minute meditation when you feel overwhelmed"
+relax:
+  # "Refreshing exercises": 3 named exercises of 30 seconds each. The agent picks new exercises
+  # every time, so no two Shorts in a row repeat the same ones.
+  - "3 refreshing exercises for tense shoulders and neck"
+  - "3 breathing exercises to calm down in 90 seconds"
+  - "3 refreshing exercises before the kids wake up"
+  - "3 exercises to release stress after a busy day"
+  - "3 desk exercises for moms who work from home"
+  - "3 calming exercises for the car before school pickup"
+  - "3 exercises to relax your jaw, face and eyes"
+  - "3 refreshing exercises to fall asleep easier"
 
 beauty:
   - script: 01-3-minute-makeup-tired-morning

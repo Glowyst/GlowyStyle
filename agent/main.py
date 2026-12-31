@@ -45,9 +45,33 @@ PILLARS = {
     "family": "family life with kids (routines, games, calm parenting)",
     "beauty": "quick beauty (makeup, skincare, hair)",
     "mind": "feeling good (mental load, small self-care rituals)",
-    "meditation": "a short guided meditation for inner calm",
+    "relax": "refreshing relaxation exercises (breathing, gentle stretches, tension release)",
 }
-FORMAT_OF = {"meditation": "meditation"}  # every other group uses the "tips" format
+FORMAT_OF = {"relax": "relax"}  # every other group uses the "tips" format
+
+
+def fit_exercises(scenes: list[SceneMedia], names: list[str], seconds: float, pause: float) -> None:
+    """Make every named exercise last exactly `seconds` (extra quiet at its end) and give it a countdown."""
+    i = 0
+    while i < len(scenes):
+        name = names[i]
+        if not name:
+            i += 1
+            continue
+        j = i
+        while j < len(scenes) and names[j] == name:
+            j += 1
+        group = scenes[i:j]
+        used = sum(s.audio_seconds + pause + s.silence_after for s in group)
+        if used < seconds:
+            group[-1].silence_after += seconds - used
+        else:
+            print(f"  note: '{name}' runs {used:.0f}s (longer than {seconds:.0f}s)", flush=True)
+        left = max(seconds, used)
+        for s in group:
+            s.countdown = left
+            left -= s.audio_seconds + pause + s.silence_after
+        i = j
 
 
 def next_jobs(state: dict, count: int, make_now: list[str]) -> list[dict]:
@@ -147,9 +171,9 @@ def main() -> int:
         try:
             print(f"\n=== {job['id']} ===", flush=True)
             fmt = FORMAT_OF.get(job.get("pillar", ""), "tips")
-            med = cfg.get("meditation") or {}
-            voice_cfg = {**cfg["voice"], **(med.get("voice") or {})} if fmt == "meditation" else cfg["voice"]
-            style_cfg = {**cfg["style"], **(med.get("style") or {})} if fmt == "meditation" else cfg["style"]
+            med = cfg.get("relax") or {}
+            voice_cfg = {**cfg["voice"], **(med.get("voice") or {})} if fmt == "relax" else cfg["voice"]
+            style_cfg = {**cfg["style"], **(med.get("style") or {})} if fmt == "relax" else cfg["style"]
             # 1. Script → scene plan
             if args.test:
                 spec = test_spec()
@@ -158,7 +182,8 @@ def main() -> int:
                 avoid = [d.get("title", "") for d in state["done"]]
                 spec = write_spec(client=client, model=cfg["claude"]["model"], effort=cfg["claude"]["effort"],
                                   script_markdown=job.get("script"), topic=job.get("topic"), avoid_titles=avoid,
-                                  pillar=PILLARS.get(job.get("pillar", ""), ""), fmt=fmt)
+                                  pillar=PILLARS.get(job.get("pillar", ""), ""), fmt=fmt,
+                                  avoid_exercises=[x for d in state["done"][-12:] for x in d.get("exercises", [])])
             print(f"Title: {spec.title}", flush=True)
 
             work = OUTPUT / f"{dt.date.today().isoformat()}-{slugify(spec.title)}"
@@ -173,25 +198,28 @@ def main() -> int:
                     make_silence(sc.voiceover, audio)
                 else:
                     make_voiceover(sc.voiceover, audio, api_key=eleven_key,
-                                   voice_id=calm_voice_id if fmt == "meditation" else voice_id, cfg=voice_cfg)
+                                   voice_id=calm_voice_id if fmt == "relax" else voice_id, cfg=voice_cfg)
                 secs = audio_duration(audio)
                 clip = None
                 if not args.test:
                     from writer import pick_clip
                     clip = find_footage(sc.footage_query, secs, work / f"clip{i:02d}.mp4",
                                         provider=stock_provider, api_key=stock_key, used_ids=used,
-                                        allow_nature=(fmt == "meditation"),
+                                        allow_nature=(fmt == "relax"),
                                         choose=lambda cands, sc=sc: pick_clip(client=client, model=cfg["claude"]["model"],
                                                                               scene=sc, candidates=cands, fmt=fmt))
                     print(f"  scene {i + 1}: {'clip' if clip else 'no good clip → plain background'}", flush=True)
-                silence = min(8.0, max(0.0, float(sc.silence_after or 0))) if fmt == "meditation" else 0.0
+                silence = min(8.0, max(0.0, float(sc.silence_after or 0))) if fmt == "relax" else 0.0
                 scenes.append(SceneMedia(sc.voiceover, sc.on_screen_text, audio, secs, clip, silence))
+            if fmt == "relax":
+                fit_exercises(scenes, [sc.exercise for sc in spec.scenes],
+                              float(med.get("seconds_per_exercise", 30)), float(voice_cfg.get("pause_after_scene", 0.25)))
 
             # 4. Edit
             pause = float(voice_cfg.get("pause_after_scene", 0.25))
             music_path, music_volume = None, float(cfg["style"].get("music_volume", 0.08))
-            if fmt == "meditation":
-                folder = REPO / (med.get("music_folder") or "agent/music/meditation")
+            if fmt == "relax":
+                folder = REPO / (med.get("music_folder") or "agent/music/relax")
                 tracks = sorted(p for p in folder.glob("*") if p.suffix.lower() in {".mp3", ".m4a", ".wav"}) \
                     if folder.is_dir() else []
                 total = sum(s.audio_seconds + pause + s.silence_after for s in scenes)
@@ -229,6 +257,8 @@ def main() -> int:
             if not args.test:
                 entry = {"id": job["id"], "title": spec.title, "date": dt.date.today().isoformat(),
                          "video_id": video_id}
+                if fmt == "relax":
+                    entry["exercises"] = list(dict.fromkeys(sc.exercise for sc in spec.scenes if sc.exercise))
                 state["done"].append(entry)
                 STATE.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
                 (HISTORY / f"{work.name}.json").write_text(spec.model_dump_json(indent=2), encoding="utf-8")

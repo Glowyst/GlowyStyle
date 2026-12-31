@@ -15,7 +15,8 @@ class Scene(BaseModel):
         "Title shown at the top during this scene, ALL CAPS, max 6 words, saying concretely what happens in it. "
         "Follow the title rules of the Short's format. Never vague slogans."))
     footage_query: str = Field(description="4-6 English words describing what the viewer must SEE in this scene, following the footage rules of the Short's format, e.g. 'hands folding towels', 'loading dishwasher kitchen', 'slow waves on quiet beach'.")
-    silence_after: float = Field(default=0.0, description="Seconds of silence (music only) after this scene's narration. 0 for tips Shorts. Meditation: 2-6 seconds after breathing cues and reflective lines, so the viewer can breathe along.")
+    silence_after: float = Field(default=0.0, description="Seconds of silence (music only) after this scene's narration. 0 for tips Shorts. Refreshing exercises: 2-6 seconds after breathing cues and movement instructions, so the viewer can do it along.")
+    exercise: str = Field(default="", description="Refreshing exercises only: the name of the exercise this scene belongs to (same for all its scenes), e.g. 'Box Breathing'. Empty for intro, close and tips Shorts.")
 
 
 class ShortSpec(BaseModel):
@@ -71,28 +72,35 @@ FORMATS = {
 - Footage: SHOW the tip being done — close-ups of hands doing the task in a home (kitchen, laundry,
   bedroom, kids' room). Calm, natural speed. NEVER nature, scenery, animals, meat, time-lapses or
   busy fast footage.""",
-    "meditation": """FORMAT: A SHORT GUIDED MEDITATION FOR INNER CALM (for a busy mom who has two minutes).
-- 6-9 scenes, 45-80 seconds of narration in total (about 80-130 spoken words), plus silences.
-- Scene 1: a soft invitation ("Pause with me for one minute.") — gentle, not a loud hook.
-- Then guide one simple practice: e.g. slow breathing (in for 4, hold, out for 6), relaxing the
-  shoulders and jaw, noticing sounds, a kind sentence to yourself. Short, slow sentences.
-- Last scene: return gently ("When you're ready, open your eyes.") and a soft sign-off.
-- Voice: soft, slow, warm and relaxed. Calm, never cheerful or salesy. No exclamation marks.
-  Use "..." for small pauses within a sentence.
-- silence_after: 2-6 seconds after breathing cues and reflective lines, 0-1 elsewhere. The silences
-  are part of the meditation.
-- Titles: calm and concrete, e.g. 'ONE MINUTE OF CALM', 'BREATHE IN · 4 SECONDS',
-  'BREATHE OUT · 6 SECONDS', 'DROP YOUR SHOULDERS', 'YOU ARE DOING ENOUGH'. timer_seconds: 0.
-- YouTube title: e.g. "1-Minute Meditation for Busy Moms | Calm Breathing".
-- Footage: slow, calm nature — soft waves on a beach, sunlight through trees, mist over a lake,
-  clouds drifting, rain on leaves, candle flame, flowers moving in a breeze. Slow, gentle movement
-  only; no people talking, no fast drone flights, no time-lapses, no busy scenes.""",
+    "relax": """FORMAT: REFRESHING EXERCISES — 3 named relaxation exercises of 30 seconds each, for a busy mom.
+- Scene 1 (exercise ""): a soft one-line intro naming the 3 exercises ("Three exercises, thirty seconds
+  each: box breathing, shoulder rolls and a jaw release.").
+- Then exactly 3 exercises. Each one has a real, recognisable NAME (e.g. Box Breathing, 4-7-8 Breathing,
+  Shoulder Rolls, Neck Side Stretch, Jaw Release, Palm Eye Rest, Butterfly Hug, Hand Shake-Out,
+  Seated Spinal Twist, Wrist Circles, Progressive Muscle Squeeze, Physiological Sigh, Ear Massage,
+  Chest Opener, Gentle Forward Fold). Pick exercises that fit the topic and work sitting or standing,
+  without equipment.
+- Each exercise is 2-4 scenes that share the same `exercise` name. Together they fill 30 seconds:
+  about 35-55 spoken words plus silences (silence_after) in which the viewer does the movement or
+  breathes along. Explain clearly what to do and count where useful ("in... two... three... four").
+- Last scene (exercise ""): a short calm close ("Notice how you feel.") and a soft sign-off.
+- Voice: soft, slow, warm and relaxed. Calm, never salesy. No exclamation marks. Use "..." for pauses.
+- silence_after: 2-6 seconds after a breathing cue or movement instruction, 0-1 elsewhere.
+- Titles: first scene the topic ('3 REFRESHING EXERCISES'); exercise scenes
+  'EXERCISE n · NAME' ('EXERCISE 1 · BOX BREATHING'); close 'NOTICE HOW YOU FEEL'. timer_seconds: 0
+  (the editor shows a 30-second countdown per exercise itself).
+- YouTube title: name the exercises or the benefit, e.g. "3 Refreshing Exercises for Tense Shoulders (30 sec each)".
+- Footage: for a movement exercise, a woman calmly doing that movement (e.g. "woman shoulder rolls
+  relaxing", "woman neck stretch sitting"); for a breathing exercise or the intro/close, slow calm
+  nature (soft waves, sunlight through trees, mist over a lake, rain on leaves). No time-lapses,
+  no drone flights, no busy scenes.""",
 }
 
 
 def write_spec(*, client: anthropic.Anthropic, model: str, effort: str,
                script_markdown: str | None = None, topic: str | None = None,
-               avoid_titles: list[str] | None = None, pillar: str = "", fmt: str = "tips") -> ShortSpec:
+               avoid_titles: list[str] | None = None, pillar: str = "", fmt: str = "tips",
+               avoid_exercises: list[str] | None = None) -> ShortSpec:
     rules = FORMATS[fmt]
     if script_markdown:
         task = ("Turn this existing script into a Short in this format. Use its best ideas, hook and tone"
@@ -102,6 +110,9 @@ def write_spec(*, client: anthropic.Anthropic, model: str, effort: str,
     else:
         task = (f"Pick a fresh, useful topic about {pillar or 'one of the channel pillars'} and write a Short "
                 "in this format. Do NOT repeat any of these existing titles:\n- " + "\n- ".join(avoid_titles or []))
+    if fmt == "relax" and avoid_exercises:
+        task += ("\n\nKeep every Short fresh: do NOT use these exercises, they were in recent Shorts:\n- "
+                 + "\n- ".join(avoid_exercises))
     task = rules + "\n\n" + task
 
     response = client.beta.messages.parse(
@@ -145,10 +156,11 @@ def pick_clip(*, client: anthropic.Anthropic, model: str, scene: Scene, candidat
         "You pick stock footage for a calm, warm YouTube Short for busy women.\n"
         f"Narration of this scene: \"{scene.voiceover}\"\n"
         f"What the viewer should see: {scene.footage_query}\n\n"
-        + ("Below are numbered still frames from candidate clips for a guided MEDITATION. Choose the ONE most "
-           "peaceful, beautiful, slow nature or calm scene that fits the words. Reject anything busy, dark or "
-           "gloomy, with people talking, text, vehicles, or anything unsettling. "
-           if fmt == "meditation" else
+        + ("Below are numbered still frames from candidate clips for a calm RELAXATION EXERCISE. If the wanted "
+           "image is a person doing a movement, choose the clip that clearly shows that movement, calm and "
+           "pleasant. If it is nature, choose the most peaceful, slow, beautiful scene. Reject anything busy, "
+           "gloomy, sporty/intense workouts, text, vehicles, or anything unsettling. "
+           if fmt == "relax" else
            "Below are numbered still frames from candidate clips. Choose the ONE that clearly shows this exact "
            "step (for makeup: a woman doing it on her face). Reject anything off-topic, odd, unappetising, "
            "messy, busy, outdoors or scenic, text-heavy, or that would feel out of place on a calm beauty and "

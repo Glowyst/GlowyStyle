@@ -41,7 +41,7 @@ def make_voiceover(text: str, out: Path, *, api_key: str, voice_id: str, cfg: di
 
 
 def make_calm_music(seconds: float, out: Path) -> Path:
-    """A soft, slowly breathing ambient pad (no copyright issues) for meditation Shorts without a music file."""
+    """A soft, slowly breathing ambient pad (no copyright issues) for relaxation Shorts without a music file."""
     tones = [(110.0, 0.30), (164.81, 0.22), (220.0, 0.16), (277.18, 0.10), (329.63, 0.07)]
     inputs, labels = [], []
     for n, (freq, vol) in enumerate(tones):
@@ -78,7 +78,7 @@ def _download(url: str, out: Path) -> Path:
     return out
 
 
-# Clips tagged with any of these are skipped. Nature is allowed only for meditation Shorts.
+# Clips tagged with any of these are skipped. Nature is allowed only for refreshing-exercises Shorts.
 NATURE_TAGS = {
     "nature", "landscape", "forest", "tree", "trees", "mountain", "mountains", "sea", "ocean", "beach",
     "sky", "clouds", "cloud", "sunset", "sunrise", "waterfall", "river", "lake", "flower", "flowers",

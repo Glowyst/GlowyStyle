@@ -7,8 +7,9 @@
 shorts_per_run: 3
 
 # Which groups from topics.yaml to make now. The agent goes round in this order:
-# house → family → meditation → house → …  Options: house, family, meditation, beauty, mind.
-make_now: [house, family, meditation]
+# house → family → relax → house → …  Options: house, family, relax, beauty, mind.
+# relax = "Refreshing exercises": 3 named relaxation exercises of 30 seconds each.
+make_now: [house, family, relax]
 
 # YouTube
 youtube:
@@ -44,8 +45,9 @@ style:
   music_file: ""
   music_volume: 0.08
 
-# Meditation Shorts: these settings replace the ones above for the "meditation" group.
-meditation:
+# Refreshing-exercises Shorts: these settings replace the ones above for the "relax" group.
+relax:
+  seconds_per_exercise: 30     # every exercise lasts this long, with its own countdown
   # Optional: a separate, softer voice. Set the GitHub variable ELEVENLABS_MEDITATION_VOICE_ID;
   # without it the normal voice is used, but slower and softer.
   voice:
@@ -60,7 +62,7 @@ meditation:
     crossfade: true            # gentle fade between scenes
   # Music: put royalty-free tracks (e.g. from the YouTube Audio Library) in this folder.
   # The agent picks one at random. Empty folder → a soft generated ambient pad.
-  music_folder: agent/music/meditation
+  music_folder: agent/music/relax
   music_volume: 0.35
 
 # Claude

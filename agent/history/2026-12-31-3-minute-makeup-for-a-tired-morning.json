@@ -1,0 +1,51 @@
+{
+  "title": "3-Minute Makeup for a Tired Morning",
+  "description": "Five products, three minutes, zero brushes. 💛\nMy go-to face for mornings with way too little sleep and way too much to do.\nFull 10-minute morning routine (skin + makeup + getting the kids out) is on the channel.",
+  "hashtags": [
+    "5MinuteMakeup",
+    "TiredMomMakeup",
+    "QuickMakeup",
+    "MomLife",
+    "EverydayMakeup",
+    "Shorts"
+  ],
+  "pinned_comment": "What's the ONE product you'd keep if you could only use one? Mine's cream blush 👇",
+  "timer_seconds": 180,
+  "scenes": [
+    {
+      "voiceover": "Five hours of sleep. Five products. Three minutes. Let's fake it.",
+      "on_screen_text": "5 HOURS SLEEP. 3 MINUTES.",
+      "footage_query": "coffee mug makeup counter"
+    },
+    {
+      "voiceover": "Step one: concealer under the eyes only, inner corner out. That's where tired lives.",
+      "on_screen_text": "UNDER-EYE ONLY",
+      "footage_query": "concealer swatch on hand"
+    },
+    {
+      "voiceover": "Step two: tinted moisturizer. Fingers, middle of the face, blend out. No sponge, no brush.",
+      "on_screen_text": "CENTER → OUT",
+      "footage_query": "foundation blending back of hand"
+    },
+    {
+      "voiceover": "Step three does the most: cream blush. High on the cheeks, then whatever's left goes on the lips.",
+      "on_screen_text": "1 PRODUCT, 2 JOBS",
+      "footage_query": "cream blush swatch closeup"
+    },
+    {
+      "voiceover": "Step four: brow gel, brush up. Done brows look awake. Step five: one coat of mascara, top lashes only.",
+      "on_screen_text": "BROWS UP. ONE COAT.",
+      "footage_query": "mascara wand closeup"
+    },
+    {
+      "voiceover": "Used versus unused. Nobody needs to know about the five hours. Good enough is the goal.",
+      "on_screen_text": "GOOD ENOUGH IS THE GOAL",
+      "footage_query": "makeup products flat lay"
+    },
+    {
+      "voiceover": "Full routine, kids included, is on my channel. That's it. That's the 5 minutes. Go live your life.",
+      "on_screen_text": "FULL MORNING ROUTINE ↗",
+      "footage_query": "bathroom mirror morning light"
+    }
+  ]
+}

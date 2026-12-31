@@ -59,74 +59,121 @@ def _download(url: str, out: Path) -> Path:
     return out
 
 
-def find_footage(query: str, min_seconds: float, out: Path, *, provider: str, api_key: str,
-                 used_ids: set) -> Path | None:
-    """Download a stock clip for `query` from Pixabay or Pexels. Returns None if nothing suitable is found."""
-    if provider == "pixabay":
-        return find_footage_pixabay(query, min_seconds, out, api_key=api_key, used_ids=used_ids)
-    return find_footage_pexels(query, min_seconds, out, api_key=api_key, used_ids=used_ids)
-
-
-# Clips tagged with any of these are skipped: the channel shows home tasks, not scenery.
-NATURE_TAGS = {
+# Clips tagged with any of these are skipped: no scenery, nothing sped up, nothing off-topic.
+SKIP_TAGS = {
+    # scenery / nature
     "nature", "landscape", "forest", "tree", "trees", "mountain", "mountains", "sea", "ocean", "beach",
     "sky", "clouds", "cloud", "sunset", "sunrise", "waterfall", "river", "lake", "flower", "flowers",
-    "field", "meadow", "grass", "plant", "plants", "garden", "park", "animal", "animals", "bird", "birds",
-    "dog", "cat", "insect", "butterfly", "snow", "rain", "drone", "aerial", "scenery", "outdoor",
-    "outdoors", "wildlife", "leaves", "autumn", "spring", "summer", "winter", "waves", "desert",
+    "field", "meadow", "grass", "garden", "park", "animal", "animals", "bird", "birds", "insect",
+    "butterfly", "snow", "rain", "drone", "aerial", "scenery", "outdoor", "outdoors", "wildlife",
+    "leaves", "autumn", "waves", "desert",
+    # fast / restless footage
+    "timelapse", "time-lapse", "hyperlapse", "lapse", "fast", "speed", "rush", "traffic", "busy",
+    # clearly off-topic for this channel
+    "meat", "butcher", "blood", "knife", "steak", "raw", "fish", "slaughter",
 }
 
 
-def _is_nature(hit: dict) -> bool:
-    words = {w.strip().lower() for tag in hit.get("tags", "").split(",") for w in tag.split()}
-    return bool(words & NATURE_TAGS)
+def _skip(tags: str) -> bool:
+    words = {w.strip().lower() for tag in (tags or "").split(",") for w in tag.split()}
+    return bool(words & SKIP_TAGS)
 
 
-def find_footage_pixabay(query: str, min_seconds: float, out: Path, *, api_key: str, used_ids: set) -> Path | None:
-    """Pixabay video search. Clips are mostly landscape; the editor crops them to 9:16."""
-    for q in (query, " ".join(query.split()[:3]), " ".join(query.split()[:2])):
+def _queries(query: str) -> list[str]:
+    words = query.split()
+    out = [query]
+    for n in (4, 3, 2):
+        if len(words) > n:
+            out.append(" ".join(words[:n]))
+    return list(dict.fromkeys(out))
+
+
+def _pixabay_candidates(query: str, api_key: str, used_ids: set) -> list[dict]:
+    found = []
+    for q in _queries(query):
         r = requests.get("https://pixabay.com/api/videos/",
                          params={"key": api_key, "q": q[:100], "video_type": "film",
                                  "safesearch": "true", "per_page": 30},
                          timeout=TIMEOUT)
         if r.status_code != 200:
             raise RuntimeError(f"Pixabay error {r.status_code}: {r.text[:300]}")
-        hits = [h for h in r.json().get("hits", [])
-                if ("pixabay", h.get("id")) not in used_ids and not _is_nature(h)]
-        hits.sort(key=lambda h: (h.get("duration", 0) < min_seconds, -h.get("duration", 0)))
-        for h in hits:
+        for h in r.json().get("hits", []):
+            key = ("pixabay", h.get("id"))
+            if key in used_ids or key in {c["key"] for c in found} or _skip(h.get("tags", "")):
+                continue
             variants = [v for v in (h.get("videos") or {}).values()
                         if v.get("url") and min(v.get("width") or 0, v.get("height") or 0) >= 720]
             if not variants:
                 continue
-            # Smallest file that is still at least 1080 high/wide on its short side, else the biggest.
             good = [v for v in variants if min(v["width"], v["height"]) >= 1080]
             best = min(good, key=lambda v: v.get("size") or 0) if good else \
                 max(variants, key=lambda v: min(v["width"], v["height"]))
-            _download(best["url"], out)
-            used_ids.add(("pixabay", h.get("id")))
-            return out
-    return None
+            thumb = next((v.get("thumbnail") for v in variants if v.get("thumbnail")), None)
+            found.append({"key": key, "url": best["url"], "thumb": thumb,
+                          "duration": h.get("duration", 0), "tags": h.get("tags", "")})
+        if len(found) >= 10:
+            break
+    return found
 
 
-def find_footage_pexels(query: str, min_seconds: float, out: Path, *, api_key: str, used_ids: set) -> Path | None:
-    """Download a portrait stock clip for `query`. Returns None if nothing suitable is found."""
-    for q in (query, " ".join(query.split()[:2])):
+def _pexels_candidates(query: str, api_key: str, used_ids: set) -> list[dict]:
+    found = []
+    for q in _queries(query):
         r = requests.get("https://api.pexels.com/videos/search",
                          params={"query": q, "orientation": "portrait", "size": "medium", "per_page": 15},
                          headers={"Authorization": api_key}, timeout=TIMEOUT)
         if r.status_code != 200:
             raise RuntimeError(f"Pexels error {r.status_code}: {r.text[:300]}")
-        videos = [v for v in r.json().get("videos", []) if ("pexels", v["id"]) not in used_ids]
-        # Prefer clips long enough for the scene; shorter clips are looped by the editor.
-        videos.sort(key=lambda v: (v.get("duration", 0) < min_seconds, -v.get("duration", 0)))
-        for v in videos:
+        for v in r.json().get("videos", []):
+            key = ("pexels", v["id"])
+            if key in used_ids or key in {c["key"] for c in found}:
+                continue
             files = [f for f in v.get("video_files", [])
                      if f.get("file_type") == "video/mp4" and (f.get("height") or 0) >= 1280]
             if not files:
                 continue
             best = min(files, key=lambda f: abs((f.get("height") or 0) - 1920))
-            _download(best["link"], out)
-            used_ids.add(("pexels", v["id"]))
-            return out
-    return None
+            found.append({"key": key, "url": best["link"], "thumb": v.get("image"),
+                          "duration": v.get("duration", 0), "tags": ""})
+        if len(found) >= 10:
+            break
+    return found
+
+
+def fetch_thumbnail(url: str | None) -> bytes | None:
+    if not url:
+        return None
+    try:
+        r = requests.get(url, timeout=30)
+        return r.content if r.status_code == 200 and r.content else None
+    except requests.RequestException:
+        return None
+
+
+def find_footage(query: str, min_seconds: float, out: Path, *, provider: str, api_key: str, used_ids: set,
+                 choose=None, max_candidates: int = 8) -> Path | None:
+    """Find a stock clip that really shows `query`.
+
+    Candidates come from Pixabay or Pexels; long-enough clips first. `choose(candidates)` looks at their
+    thumbnails and returns the index of the clip that matches the scene, or None when none fits.
+    Returns None when nothing suitable is found — the editor then shows a calm plain background
+    instead of a wrong image.
+    """
+    cands = (_pixabay_candidates if provider == "pixabay" else _pexels_candidates)(query, api_key, used_ids)
+    cands.sort(key=lambda c: (c["duration"] < min_seconds, -c["duration"]))
+    cands = cands[:max_candidates]
+    if not cands:
+        return None
+    if choose is None:
+        pick = 0
+    else:
+        for c in cands:
+            c["thumb_bytes"] = fetch_thumbnail(c["thumb"])
+        cands = [c for c in cands if c.get("thumb_bytes")]
+        pick = choose(cands) if cands else None
+    if pick is None:
+        return None
+    chosen = cands[pick]
+    _download(chosen["url"], out)
+    used_ids.add(chosen["key"])
+    return out

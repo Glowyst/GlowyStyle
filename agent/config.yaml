@@ -33,8 +33,8 @@ style:
   font_title: /usr/share/fonts/truetype/lato/Lato-Light.ttf
   font_caption: /usr/share/fonts/truetype/lato/Lato-Regular.ttf
   show_timer: true
-  # Footage speed: 0.85 = a little slower and calmer than real time, 1.0 = normal
-  footage_speed: 0.85
+  # Footage speed: 1.0 = natural speed (calm, never sped up); 0.9 = slightly slower
+  footage_speed: 1.0
   # Optional: path (inside the repo) to a royalty-free music file from the
   # YouTube Audio Library, e.g. agent/music/soft-morning.mp3. Leave empty for none.
   music_file: ""

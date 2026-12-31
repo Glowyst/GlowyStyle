@@ -147,8 +147,12 @@ def main() -> int:
                 secs = audio_duration(audio)
                 clip = None
                 if not args.test:
+                    from writer import pick_clip
                     clip = find_footage(sc.footage_query, secs, work / f"clip{i:02d}.mp4",
-                                        provider=stock_provider, api_key=stock_key, used_ids=used)
+                                        provider=stock_provider, api_key=stock_key, used_ids=used,
+                                        choose=lambda cands, sc=sc: pick_clip(client=client, model=cfg["claude"]["model"],
+                                                                              scene=sc, candidates=cands))
+                    print(f"  scene {i + 1}: {'clip' if clip else 'no good clip → plain background'}", flush=True)
                 scenes.append(SceneMedia(sc.voiceover, sc.on_screen_text, audio, secs, clip))
 
             # 4. Edit

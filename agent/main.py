@@ -87,7 +87,7 @@ def test_spec() -> ShortSpec:
             Scene(voiceover="This mess is tomorrow-me's problem. Unless I give it ten minutes.",
                   on_screen_text="10-MINUTE EVENING RESET", footage_query="messy kitchen"),
             Scene(voiceover="Minutes one to three: dishwasher running, counters wiped. Not perfect. Clear.",
-                  on_screen_text="STEP 1 · DISHES AND COUNTERS", footage_query="wiping kitchen counter"),
+                  on_screen_text="TIP 1 · DISHES AND COUNTERS", footage_query="wiping kitchen counter"),
             Scene(voiceover="Ten minutes tonight, a calm morning tomorrow. Future-you says thanks.",
                   on_screen_text="DONE IN 10 MINUTES", footage_query="calm kitchen morning"),
         ],

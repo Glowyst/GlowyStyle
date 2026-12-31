@@ -13,9 +13,9 @@ class Scene(BaseModel):
     voiceover: str = Field(description="What the narrator says in this scene. 1-2 short spoken sentences, American English.")
     on_screen_text: str = Field(description=(
         "Title shown at the top during this scene, ALL CAPS, max 6 words, saying concretely what happens in it. "
-        "First scene: the topic (e.g. '3-MINUTE MAKEUP'). Step scenes: 'STEP n · ' + the action "
-        "(e.g. 'STEP 1 · CONCEALER UNDER EYES', 'STEP 3 · CREAM BLUSH ON CHEEKS'). "
-        "Last scene: a short recap (e.g. 'DONE IN 3 MINUTES'). Never vague slogans."))
+        "First scene: the topic (e.g. '3 LAUNDRY TIPS'). Tip scenes: 'TIP n · ' + the action "
+        "(e.g. 'TIP 1 · ONE LOAD A DAY', 'TIP 2 · FOLD DURING ONE SHOW'). "
+        "Last scene: a short recap (e.g. 'TRY ONE TONIGHT'). Never vague slogans."))
     footage_query: str = Field(description="4-6 English words describing what the viewer must SEE in this step, e.g. 'woman applying concealer under eyes', 'woman brushing eyebrows mirror', 'hands folding towels', 'loading dishwasher kitchen'. Never nature or scenery.")
 
 
@@ -25,8 +25,10 @@ class ShortSpec(BaseModel):
     topic_label: str = Field(description="2-4 words, ALL CAPS, naming the Short's subject, shown small at the top the whole time, e.g. '3-MINUTE MAKEUP', 'EVENING RESET', 'LAUNDRY SYSTEM'.")
     hashtags: list[str] = Field(description="5-7 hashtags without the # sign, always including Shorts.")
     pinned_comment: str = Field(description="A question to pin as the first comment, to spark replies.")
-    timer_seconds: int = Field(description="Number shown on the countdown timer for the routine, e.g. 180 for a 3-minute routine. 0 if the Short is not about a timed task.")
-    scenes: list[Scene] = Field(description="5-8 scenes. The first scene is the hook. The last scene ends with the sign-off.")
+    timer_seconds: int = Field(description="Countdown timer for a timed routine, e.g. 600 for a 10-minute reset. 0 for a tips Short without a timed routine (most Shorts).")
+    scenes: list[Scene] = Field(description=(
+        "5-7 scenes: 1 hook scene naming the problem and promising 3 tips; then the 3 tips (one scene per tip, "
+        "or two scenes for a tip that needs it); then 1 closing scene that recaps and ends with the sign-off."))
 
 
 def _read(rel: str) -> str:
@@ -38,6 +40,13 @@ SYSTEM = f"""You are the producer of "5-Minute", an American YouTube channel for
 look good, feel good and keep the house running — in minutes. You turn ideas into
 YouTube Shorts made from calm stock footage with a warm voiceover. The creator is never on camera,
 but stock footage may (and for makeup, skincare and hair steps should) show a model's face.
+
+Every Short has the same format: TOP 3 TIPS YOU CAN USE TODAY, about running the house or family life.
+- Hook: name a relatable problem in one line and promise 3 quick tips.
+- Each tip is concrete and doable right now or tonight: what to do, in one or two short sentences,
+  plus why it helps in a few words. No vague advice ("be organised"), no products to buy.
+- Close: a one-line recap ("Pick one and try it tonight") and the sign-off.
+- Title on YouTube: clear and specific, e.g. "3 Laundry Tips You Can Use Today".
 
 Rules for every Short:
 - 35-55 seconds of narration in total (about 90-140 spoken words). Never longer.
@@ -68,13 +77,12 @@ def write_spec(*, client: anthropic.Anthropic, model: str, effort: str,
                script_markdown: str | None = None, topic: str | None = None,
                avoid_titles: list[str] | None = None, pillar: str = "") -> ShortSpec:
     if script_markdown:
-        task = ("Turn this existing script into a Short. Keep its hook, tips and tone, "
-                "use its 'Faceless version' section where present, and keep the title close to the original.\n\n"
-                + script_markdown)
+        task = ("Turn this existing script into a 'top 3 tips' Short in the format above. Use its best ideas, "
+                "hook and tone; pick or merge them into exactly 3 tips.\n\n" + script_markdown)
     elif topic:
-        task = f"Write a brand-new Short about: {topic}"
+        task = f"Write a brand-new 'top 3 tips' Short about: {topic}"
     else:
-        task = (f"Pick a fresh, useful topic about {pillar or 'one of the channel pillars'} and write a Short about it. "
+        task = (f"Pick a fresh, useful topic about {pillar or 'one of the channel pillars'} and write a 'top 3 tips' Short about it. "
                 "Do NOT repeat any of these existing titles:\n- " + "\n- ".join(avoid_titles or []))
 
     response = client.beta.messages.parse(

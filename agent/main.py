@@ -62,14 +62,15 @@ def test_spec() -> ShortSpec:
         description="Test video made by the 5-Minute agent in test mode.",
         hashtags=["Shorts", "EveningReset", "MomHacks"],
         pinned_comment="Which step would save YOUR morning the most?",
+        topic_label="EVENING RESET",
         timer_seconds=600,
         scenes=[
             Scene(voiceover="This mess is tomorrow-me's problem. Unless I give it ten minutes.",
-                  on_screen_text="10-MINUTE RESET", footage_query="messy kitchen"),
+                  on_screen_text="10-MINUTE EVENING RESET", footage_query="messy kitchen"),
             Scene(voiceover="Minutes one to three: dishwasher running, counters wiped. Not perfect. Clear.",
-                  on_screen_text="CLEAR, NOT CLEAN", footage_query="wiping kitchen counter"),
+                  on_screen_text="STEP 1 · DISHES AND COUNTERS", footage_query="wiping kitchen counter"),
             Scene(voiceover="Ten minutes tonight, a calm morning tomorrow. Future-you says thanks.",
-                  on_screen_text="FUTURE-YOU SAYS THANKS", footage_query="calm kitchen morning"),
+                  on_screen_text="DONE IN 10 MINUTES", footage_query="calm kitchen morning"),
         ],
     )
 
@@ -160,7 +161,8 @@ def main() -> int:
             final = render_short(scenes, work / "final.mp4", work, style=cfg["style"],
                                  pause=float(cfg["voice"].get("pause_after_scene", 0.25)),
                                  timer_seconds=spec.timer_seconds, music=(REPO / music) if music else None,
-                                 music_volume=float(cfg["style"].get("music_volume", 0.08)))
+                                 music_volume=float(cfg["style"].get("music_volume", 0.08)),
+                                 topic=spec.topic_label)
             length = audio_duration(final)
             print(f"Video: {final} ({length:.1f}s)", flush=True)
 

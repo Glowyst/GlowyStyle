@@ -11,13 +11,18 @@ REPO = Path(__file__).resolve().parent.parent
 
 class Scene(BaseModel):
     voiceover: str = Field(description="What the narrator says in this scene. 1-2 short spoken sentences, American English.")
-    on_screen_text: str = Field(description="Big text shown on screen, max 6 words, ALL CAPS. Empty string if none.")
+    on_screen_text: str = Field(description=(
+        "Title shown at the top during this scene, ALL CAPS, max 6 words, saying concretely what happens in it. "
+        "First scene: the topic (e.g. '3-MINUTE MAKEUP'). Step scenes: 'STEP n · ' + the action "
+        "(e.g. 'STEP 1 · CONCEALER UNDER EYES', 'STEP 3 · CREAM BLUSH ON CHEEKS'). "
+        "Last scene: a short recap (e.g. 'DONE IN 3 MINUTES'). Never vague slogans."))
     footage_query: str = Field(description="4-6 English words describing what the viewer must SEE in this step, e.g. 'woman applying concealer under eyes', 'woman brushing eyebrows mirror', 'hands folding towels', 'loading dishwasher kitchen'. Never nature or scenery.")
 
 
 class ShortSpec(BaseModel):
     title: str = Field(description="YouTube title, max 70 characters, no hashtags.")
     description: str = Field(description="YouTube description, 2-4 short lines, warm and practical.")
+    topic_label: str = Field(description="2-4 words, ALL CAPS, naming the Short's subject, shown small at the top the whole time, e.g. '3-MINUTE MAKEUP', 'EVENING RESET', 'LAUNDRY SYSTEM'.")
     hashtags: list[str] = Field(description="5-7 hashtags without the # sign, always including Shorts.")
     pinned_comment: str = Field(description="A question to pin as the first comment, to spark replies.")
     timer_seconds: int = Field(description="Number shown on the countdown timer for the routine, e.g. 180 for a 3-minute routine. 0 if the Short is not about a timed task.")
@@ -48,6 +53,8 @@ Rules for every Short:
   Calm, slow, natural speed. NEVER nature, landscapes, scenery, animals, food prep with meat,
   time-lapses or busy fast footage. Write queries a stock video site will have.
 - End with the channel sign-off or a pointer to the channel, in a few words.
+- On-screen titles must tell the viewer what each scene is about (topic, then 'STEP n · action',
+  then a recap). No vague or clever slogans — someone watching without sound must understand it.
 
 Channel brand guide:
 {_read("channel/brand-guide.md")}

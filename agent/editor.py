@@ -94,7 +94,7 @@ def _shade_image(out: Path, rgb: tuple[int, int, int]) -> Path:
 
 
 def render_scene(scene: SceneMedia, out: Path, workdir: Path, idx: int, *, style: dict,
-                 pause: float, timer_seconds: int, offset: float, total: float) -> Path:
+                 pause: float, timer_seconds: int, offset: float, total: float, topic: str = "") -> Path:
     font_title = style.get("font_title") or style.get("font")
     font_cap = style.get("font_caption") or style.get("font")
     coral = _hex(style["coral"])
@@ -111,17 +111,30 @@ def render_scene(scene: SceneMedia, out: Path, workdir: Path, idx: int, *, style
         return p
 
     # Brand tag (top left), thin and spaced out
-    filters.append(_drawtext(tf("brand", "5 - M I N U T E"), font=font_title, size=34,
+    label = "5-MINUTE" + (f"   |   {topic.upper()}" if topic else "")
+    filters.append(_drawtext(tf("brand", label), font=font_title, size=34,
                              color=_hex(style["cream"]), x="64", y="96"))
 
-    # On-screen text (upper third): thin, centred, with a fine coral line underneath
-    lines = _text_lines(scene.on_screen_text.upper(), 18)
+    # On-screen title (upper third): small step label ("STEP 1"), then the action in thin large
+    # letters, with a fine coral line underneath
+    text = scene.on_screen_text.upper().strip()
+    kicker, main_text = "", text
+    for sep in ("·", "•", ":", " - "):
+        if sep in text:
+            kicker, main_text = (part.strip() for part in text.split(sep, 1))
+            break
+    size = 88 if len(main_text) <= 16 else 76
+    lines = _text_lines(main_text, 16 if size == 88 else 19)
     top = int(H * 0.19)
+    if kicker:
+        filters.append(_drawtext(tf("kicker", " ".join(kicker)), font=font_cap, size=36,
+                                 color=_hex(style["cream"]), x="(w-tw)/2", y=f"{top - 62}"))
+    step = int(size * 1.27)
     for n, line in enumerate(lines):
-        filters.append(_drawtext(tf(f"title{n}", line), font=font_title, size=88, color="white",
-                                 x="(w-tw)/2", y=f"{top + n * 112}"))
+        filters.append(_drawtext(tf(f"title{n}", line), font=font_title, size=size, color="white",
+                                 x="(w-tw)/2", y=f"{top + n * step}"))
     if lines:
-        filters.append(f"drawbox=x={W // 2 - 70}:y={top + len(lines) * 112 + 22}:w=140:h=4:color={coral}@0.95:t=fill")
+        filters.append(f"drawbox=x={W // 2 - 70}:y={top + len(lines) * step + 22}:w=140:h=4:color={coral}@0.95:t=fill")
 
     # Captions (lower third), timed over the voiceover
     chunks = _caption_chunks(scene.voiceover, 24)
@@ -160,12 +173,13 @@ def render_scene(scene: SceneMedia, out: Path, workdir: Path, idx: int, *, style
 
 
 def render_short(scenes: list[SceneMedia], out: Path, workdir: Path, *, style: dict, pause: float,
-                 timer_seconds: int, music: Path | None = None, music_volume: float = 0.08) -> Path:
+                 timer_seconds: int, music: Path | None = None, music_volume: float = 0.08,
+                 topic: str = "") -> Path:
     total = sum(s.audio_seconds + pause for s in scenes)
     parts, offset = [], 0.0
     for i, scene in enumerate(scenes):
         parts.append(render_scene(scene, workdir / f"scene{i:02d}.mp4", workdir, i, style=style, pause=pause,
-                                  timer_seconds=timer_seconds, offset=offset, total=total))
+                                  timer_seconds=timer_seconds, offset=offset, total=total, topic=topic))
         offset += scene.audio_seconds + pause
 
     listing = workdir / "concat.txt"

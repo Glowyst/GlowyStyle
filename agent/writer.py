@@ -16,6 +16,7 @@ class Scene(BaseModel):
         "Follow the title rules of the Short's format. Never vague slogans."))
     footage_query: str = Field(description="4-6 English words describing what the viewer must SEE in this scene, following the footage rules of the Short's format, e.g. 'hands folding towels', 'loading dishwasher kitchen', 'slow waves on quiet beach'.")
     silence_after: float = Field(default=0.0, description="Seconds of silence (music only) after this scene's narration. 0 for tips Shorts. Refreshing exercises: 2-6 seconds after breathing cues and movement instructions, so the viewer can do it along.")
+    shows_problem: bool = Field(default=False, description="True for the opening scene(s) of a tips Short that show the everyday PROBLEM (e.g. a laundry mountain, a cluttered counter, a hectic morning). False for every other scene.")
     exercise: str = Field(default="", description="Refreshing exercises only: the name of the exercise this scene belongs to (same for all its scenes), e.g. 'Box Breathing'. Empty for intro, close and tips Shorts.")
 
 
@@ -57,20 +58,26 @@ Faceless guide:
 
 FORMATS = {
     "tips": """FORMAT: TOP 3 TIPS YOU CAN USE TODAY (running the house or family life).
-- 5-7 scenes, 35-55 seconds of narration in total (about 90-140 spoken words). Never longer.
-- Scene 1, the hook: a relatable problem in one line, grabbing attention in under 2 seconds,
-  plus the promise of 3 quick tips.
-- Then the 3 tips (one scene each, or two for a tip that needs it). Each tip is concrete and doable
-  right now or tonight: what to do in one or two short sentences, plus why it helps in a few words.
-  No vague advice, no products to buy.
+- 6-8 scenes, 40-60 seconds of narration in total (about 100-150 spoken words). Never longer.
+- PROBLEM FIRST (1-2 scenes, shows_problem = true): open on a recognisable moment of the problem,
+  shown in the footage — e.g. an overflowing laundry basket, a cluttered kitchen counter at night,
+  toys all over the floor, a hectic school morning. The narration names it in a relatable, light way
+  that grabs attention in under 2 seconds ("It's 9pm and the kitchen looks like this. Again.").
+- Then ONE short turning-point line, still part of the last problem scene or the first tip scene:
+  "Here are 3 fixes that actually work."
+- THEN THE SOLUTION: the 3 tips (one scene each, or two for a tip that needs it). Each tip is concrete
+  and doable right now or tonight: what to do in one or two short sentences, plus why it helps in a
+  few words. No vague advice, no products to buy. Where it fits, the tips visibly fix the problem
+  from the opening (the tidy counter, the empty basket).
 - Last scene: a one-line recap ("Pick one and try it tonight") and the channel sign-off.
 - Voice: upbeat, positive and encouraging, like a cheerful friend smiling while she talks.
 - silence_after: 0 for every scene.
-- Titles: first scene the topic ('3 LAUNDRY TIPS'), then 'TIP n · action' ('TIP 1 · ONE LOAD A DAY'),
-  last scene a recap ('TRY ONE TONIGHT'). timer_seconds: only for a timed routine, else 0.
+- Titles: problem scenes 'THE PROBLEM · what goes wrong' ('THE PROBLEM · ENDLESS LAUNDRY'),
+  then 'TIP n · action' ('TIP 1 · ONE LOAD A DAY'), last scene a recap ('TRY ONE TONIGHT'). timer_seconds: only for a timed routine, else 0.
 - YouTube title: clear and specific, e.g. "3 Laundry Tips You Can Use Today".
-- Footage: SHOW the tip being done — close-ups of hands doing the task in a home (kitchen, laundry,
-  bedroom, kids' room). Calm, natural speed. NEVER nature, scenery, animals, meat, time-lapses or
+- Footage: problem scenes show the problem itself, indoors at home (mess, piles, rush — relatable,
+  never dirty or gross). Tip scenes SHOW the tip being done — close-ups of hands doing the task in a
+  home (kitchen, laundry, bedroom, kids' room). Calm, natural speed. NEVER nature, scenery, animals, meat, time-lapses or
   busy fast footage.""",
     "relax": """FORMAT: REFRESHING EXERCISES — 3 named relaxation exercises of 30 seconds each, for a busy mom.
 - Scene 1 (exercise ""): a soft one-line intro naming the 3 exercises ("Three exercises, thirty seconds
@@ -161,10 +168,14 @@ def pick_clip(*, client: anthropic.Anthropic, model: str, scene: Scene, candidat
            "pleasant. If it is nature, choose the most peaceful, slow, beautiful scene. Reject anything busy, "
            "gloomy, sporty/intense workouts, text, vehicles, or anything unsettling. "
            if fmt == "relax" else
+           ("Below are numbered still frames from candidate clips for the OPENING of the Short, which shows the "
+            "everyday PROBLEM. Choose the ONE that clearly and recognisably shows this problem at home (a "
+            "relatable mess, pile or rush is good here; nothing dirty, gross, dangerous or outdoors). "
+            if scene.shows_problem else
            "Below are numbered still frames from candidate clips. Choose the ONE that clearly shows this exact "
            "step (for makeup: a woman doing it on her face). Reject anything off-topic, odd, unappetising, "
            "messy, busy, outdoors or scenic, text-heavy, or that would feel out of place on a calm beauty and "
-           "home channel. ")
+           "home channel. "))
         + "If none fits well, answer 0 — a plain background is better than a wrong image.")}]
     for i, c in enumerate(candidates, start=1):
         content.append({"type": "text", "text": f"Image {i}:"})

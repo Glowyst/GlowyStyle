@@ -16,11 +16,12 @@ class Scene(BaseModel):
         "Follow the title rules of the Short's format. Never vague slogans."))
     footage_query: str = Field(description="4-6 English words describing what the viewer must SEE in this scene, following the footage rules of the Short's format, e.g. 'hands folding towels', 'loading dishwasher kitchen', 'slow waves on quiet beach'.")
     silence_after: float = Field(default=0.0, description="Seconds of silence (music only) after this scene's narration. 0 for tips Shorts. Refreshing exercises: 2-6 seconds after breathing cues and movement instructions, so the viewer can do it along.")
-    shows_problem: bool = Field(default=False, description="True for the opening scene(s) of a tips Short that show the everyday PROBLEM (e.g. a laundry mountain, a cluttered counter, a hectic morning). False for every other scene.")
+    shows_problem: bool = Field(default=False, description="True for the opening question scene(s) of a tips Short, which show the everyday PROBLEM (e.g. a laundry mountain, a cluttered counter, a hectic morning). False for every other scene.")
     exercise: str = Field(default="", description="Refreshing exercises only: the name of the exercise this scene belongs to (same for all its scenes), e.g. 'Box Breathing'. Empty for intro, close and tips Shorts.")
 
 
 class ShortSpec(BaseModel):
+    problem: str = Field(default="", description="Tips Shorts: the one everyday problem this Short solves, in a few words (e.g. 'kitchen chaos every evening'). Empty for other formats.")
     title: str = Field(description="YouTube title, max 70 characters, no hashtags.")
     description: str = Field(description="YouTube description, 2-4 short lines, warm and practical.")
     topic_label: str = Field(description="2-4 words, ALL CAPS, naming the Short's subject, shown small at the top the whole time, e.g. '3-MINUTE MAKEUP', 'EVENING RESET', 'LAUNDRY SYSTEM'.")
@@ -57,28 +58,32 @@ Faceless guide:
 
 
 FORMATS = {
-    "tips": """FORMAT: TOP 3 TIPS YOU CAN USE TODAY (running the house or family life).
+    "tips": """FORMAT: A QUESTION, THEN 3 TIPS THAT SOLVE IT (running the house or family life).
+- First decide the ONE everyday problem this Short solves. Everything in the Short is about that
+  problem: the opening question names it, and all 3 tips directly solve it. Check this before you
+  answer: if a tip does not clearly answer the question, replace the tip.
 - 6-8 scenes, 40-60 seconds of narration in total (about 100-150 spoken words). Never longer.
-- PROBLEM FIRST (1-2 scenes, shows_problem = true): open on a recognisable moment of the problem,
-  shown in the footage — e.g. an overflowing laundry basket, a cluttered kitchen counter at night,
-  toys all over the floor, a hectic school morning. The narration names it in a relatable, light way
-  that grabs attention in under 2 seconds ("It's 9pm and the kitchen looks like this. Again.").
-- Then ONE short turning-point line, still part of the last problem scene or the first tip scene:
-  "Here are 3 fixes that actually work."
-- THEN THE SOLUTION: the 3 tips (one scene each, or two for a tip that needs it). Each tip is concrete
-  and doable right now or tonight: what to do in one or two short sentences, plus why it helps in a
-  few words. No vague advice, no products to buy. Where it fits, the tips visibly fix the problem
-  from the opening (the tidy counter, the empty basket).
-- Last scene: a one-line recap ("Pick one and try it tonight") and the channel sign-off.
+- Scene 1, THE QUESTION (shows_problem = true): ask the viewer a relatable yes-question about the
+  problem, warm and light, e.g. "Do you also have chaos in your kitchen every night?",
+  "Are you always rushing to get the kids ready for school on time?",
+  "Does your laundry pile never, ever end?". Optionally one more short problem scene
+  (shows_problem = true) that makes it recognisable.
+- Then ONE short turning-point line: "Here are 3 tips that fix it." (or similar, linked to the question).
+- THEN THE 3 TIPS (one scene each, or two for a tip that needs it). Each tip answers the question,
+  is concrete and doable right now or tonight: what to do in one or two short sentences, plus why it
+  helps in a few words. No vague advice, no products to buy.
+- Last scene: a one-line recap that returns to the question ("No more kitchen chaos — pick one tip
+  and try it tonight.") and the channel sign-off.
 - Voice: upbeat, positive and encouraging, like a cheerful friend smiling while she talks.
 - silence_after: 0 for every scene.
-- Titles: problem scenes 'THE PROBLEM · what goes wrong' ('THE PROBLEM · ENDLESS LAUNDRY'),
-  then 'TIP n · action' ('TIP 1 · ONE LOAD A DAY'), last scene a recap ('TRY ONE TONIGHT'). timer_seconds: only for a timed routine, else 0.
-- YouTube title: clear and specific, e.g. "3 Laundry Tips You Can Use Today".
-- Footage: problem scenes show the problem itself, indoors at home (mess, piles, rush — relatable,
-  never dirty or gross). Tip scenes SHOW the tip being done — close-ups of hands doing the task in a
-  home (kitchen, laundry, bedroom, kids' room). Calm, natural speed. NEVER nature, scenery, animals, meat, time-lapses or
-  busy fast footage.""",
+- Titles: scene 1 shows the question short, ALL CAPS, ending with '?' ('CHAOS IN YOUR KITCHEN?',
+  'ALWAYS RUSHING IN THE MORNING?'); then 'TIP n · action' ('TIP 1 · PACK BAGS THE NIGHT BEFORE');
+  last scene a recap ('NO MORE MORNING RUSH'). timer_seconds: only for a timed routine, else 0.
+- YouTube title: the question or the fix, e.g. "Always Rushing in the Morning? 3 Tips for Calm School Mornings".
+- Footage: question scenes show the problem itself, indoors at home (a cluttered kitchen, a pile of
+  laundry, a hectic school morning — relatable, never dirty or gross). Tip scenes SHOW the tip being
+  done — close-ups of hands doing the task in a home. Calm, natural speed. NEVER nature, scenery,
+  animals, meat, time-lapses or busy fast footage.""",
     "relax": """FORMAT: REFRESHING EXERCISES — 3 named relaxation exercises of 30 seconds each, for a busy mom.
 - Scene 1 (exercise ""): a soft one-line intro naming the 3 exercises ("Three exercises, thirty seconds
   each: box breathing, shoulder rolls and a jaw release.").
@@ -142,7 +147,11 @@ def write_spec(*, client: anthropic.Anthropic, model: str, effort: str,
 
 class ClipChoice(BaseModel):
     best: int = Field(description="Number of the image that best shows the scene, or 0 if none of them fits well.")
+    score: int = Field(description="How well the chosen image fits, 0-10. 10 = shows exactly this, 7 = clearly right, 5 or lower = only vaguely related.")
     reason: str = Field(description="One short sentence.")
+
+
+MIN_CLIP_SCORE = 7
 
 
 def _media_type(data: bytes) -> str:
@@ -176,7 +185,10 @@ def pick_clip(*, client: anthropic.Anthropic, model: str, scene: Scene, candidat
            "step (for makeup: a woman doing it on her face). Reject anything off-topic, odd, unappetising, "
            "messy, busy, outdoors or scenic, text-heavy, or that would feel out of place on a calm beauty and "
            "home channel. "))
-        + "If none fits well, answer 0 — a plain background is better than a wrong image.")}]
+        + "Be strict and critical: a viewer must instantly see that the image matches what is said. "
+          "Reject clips that are only vaguely related, show a different task, a different room, or look "
+          "staged, odd, dated or low quality. If none fits well, answer 0 — a calm plain background is "
+          "much better than a wrong image.")}]
     for i, c in enumerate(candidates, start=1):
         content.append({"type": "text", "text": f"Image {i}:"})
         content.append({"type": "image", "source": {"type": "base64", "media_type": _media_type(c["thumb_bytes"]),
@@ -193,5 +205,7 @@ def pick_clip(*, client: anthropic.Anthropic, model: str, scene: Scene, candidat
     choice = response.parsed_output
     if response.stop_reason == "refusal" or choice is None:
         return None
-    print(f"    clip pick: {choice.best} — {choice.reason}", flush=True)
+    print(f"    clip pick: {choice.best} (score {choice.score}) — {choice.reason}", flush=True)
+    if choice.score < MIN_CLIP_SCORE:
+        return None
     return choice.best - 1 if 1 <= choice.best <= len(candidates) else None

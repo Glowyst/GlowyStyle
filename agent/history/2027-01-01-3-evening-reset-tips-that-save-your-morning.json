@@ -1,0 +1,73 @@
+{
+  "title": "3 Evening Reset Tips That Save Your Morning",
+  "description": "It's 9pm and the house looks like a tornado hit. Again.\nThree quick evening fixes: clear the kitchen, build a launch pad, do a one-basket sweep.\nGood enough is the goal. Future-you will thank you.",
+  "topic_label": "EVENING RESET",
+  "hashtags": [
+    "Shorts",
+    "EveningReset",
+    "NightRoutine",
+    "MomHacks",
+    "HomeOrganization",
+    "MorningRoutine"
+  ],
+  "pinned_comment": "Which one would save YOUR morning the most: the clear kitchen, the launch pad or the one-basket sweep? 👇",
+  "timer_seconds": 0,
+  "scenes": [
+    {
+      "voiceover": "It's 9pm and the kitchen looks like this. Again.",
+      "on_screen_text": "THE PROBLEM · KITCHEN MESS AT NIGHT",
+      "footage_query": "messy kitchen counter dishes evening",
+      "silence_after": 0.0,
+      "shows_problem": true,
+      "exercise": ""
+    },
+    {
+      "voiceover": "And if you leave it, it's tomorrow-you's problem at 7am. Here are 3 fixes that actually work.",
+      "on_screen_text": "THE PROBLEM · CHAOTIC MORNING RUSH",
+      "footage_query": "toys scattered on living room floor",
+      "silence_after": 0.0,
+      "shows_problem": true,
+      "exercise": ""
+    },
+    {
+      "voiceover": "Tip one: clear, not clean. Load the dishwasher, hit start, wipe the counters. Good enough is the goal, and you wake up to a fresh kitchen.",
+      "on_screen_text": "TIP 1 · LOAD DISHWASHER, WIPE COUNTERS",
+      "footage_query": "hands loading dishwasher home kitchen",
+      "silence_after": 0.0,
+      "shows_problem": false,
+      "exercise": ""
+    },
+    {
+      "voiceover": "Tip two: build a launch pad. Backpacks, shoes and keys all go by the door tonight. No more shoe hunts at 7:45.",
+      "on_screen_text": "TIP 2 · BAGS AND SHOES BY DOOR",
+      "footage_query": "school backpacks and shoes by door",
+      "silence_after": 0.0,
+      "shows_problem": false,
+      "exercise": ""
+    },
+    {
+      "voiceover": "While you're there, lay out tomorrow's clothes for you and the kids. Future-you will thank you.",
+      "on_screen_text": "TIP 2 · LAY OUT TOMORROW'S CLOTHES",
+      "footage_query": "hands laying out clothes on bed",
+      "silence_after": 0.0,
+      "shows_problem": false,
+      "exercise": ""
+    },
+    {
+      "voiceover": "Tip three: the one-basket sweep. Walk the living room and toss everything that doesn't belong into one basket. Sort it tomorrow.",
+      "on_screen_text": "TIP 3 · ONE-BASKET LIVING ROOM SWEEP",
+      "footage_query": "hands putting toys into basket",
+      "silence_after": 0.0,
+      "shows_problem": false,
+      "exercise": ""
+    },
+    {
+      "voiceover": "Pick one and try it tonight. Steal this. That's it. That's the 5 minutes. Go live your life.",
+      "on_screen_text": "TRY ONE TONIGHT",
+      "footage_query": "clean tidy kitchen morning light",
+      "silence_after": 0.0,
+      "shows_problem": false,
+      "exercise": ""
+    }
+  ]
+}

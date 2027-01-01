@@ -1,0 +1,74 @@
+{
+  "problem": "yelling to get kids out the door every school morning",
+  "title": "Yelling to Get Kids Out the Door? 3 Tips for Calm School Mornings",
+  "description": "Three tiny changes that turned our school mornings from chaos to (mostly) calm.\nA picture checklist, the when-then rule and a leaving song.\nReal house, real kids, real mornings. Steal this.",
+  "topic_label": "SCHOOL MORNINGS",
+  "hashtags": [
+    "Shorts",
+    "SchoolMorning",
+    "ParentingTips",
+    "MomLife",
+    "MorningRoutine",
+    "GentleParenting"
+  ],
+  "pinned_comment": "What's your family's leaving song? We need new ones 🎶👇",
+  "timer_seconds": 0,
+  "scenes": [
+    {
+      "voiceover": "Do you also end up yelling 'Shoes! We're late!' every single school morning?",
+      "on_screen_text": "YELLING TO GET KIDS OUT?",
+      "footage_query": "hectic family morning kids kitchen",
+      "silence_after": 0.0,
+      "shows_problem": true,
+      "exercise": ""
+    },
+    {
+      "voiceover": "Real house, real kids, real mornings. That used to be us, every day.",
+      "on_screen_text": "LATE AGAIN, SHOES STILL OFF",
+      "footage_query": "mother helping child with backpack",
+      "silence_after": 0.0,
+      "shows_problem": true,
+      "exercise": ""
+    },
+    {
+      "voiceover": "Here are 3 tips that ended the yelling at our house. Here's the 5-minute version.",
+      "on_screen_text": "3 TIPS FOR NO-YELLING MORNINGS",
+      "footage_query": "hand picking up coffee mug",
+      "silence_after": 0.0,
+      "shows_problem": false,
+      "exercise": ""
+    },
+    {
+      "voiceover": "Tip one: tape a picture checklist to the door. Dressed, teeth, shoes, backpack. They check it, not you. The list is the boss.",
+      "on_screen_text": "TIP 1 · PUT A PICTURE CHECKLIST UP",
+      "footage_query": "child hand checking list marker",
+      "silence_after": 0.0,
+      "shows_problem": false,
+      "exercise": ""
+    },
+    {
+      "voiceover": "Tip two: use the when-then rule. 'When your shoes are on, then you pick the music.' No nagging, just order.",
+      "on_screen_text": "TIP 2 · SAY WHEN, THEN",
+      "footage_query": "child putting on shoes closeup",
+      "silence_after": 0.0,
+      "shows_problem": false,
+      "exercise": ""
+    },
+    {
+      "voiceover": "Tip three: play a leaving song ten minutes before you go. When it plays, it's shoes time. The song does the reminding, so you don't have to yell.",
+      "on_screen_text": "TIP 3 · PLAY A LEAVING SONG",
+      "footage_query": "phone playing music kitchen counter",
+      "silence_after": 0.0,
+      "shows_problem": false,
+      "exercise": ""
+    },
+    {
+      "voiceover": "No more yelling at the door. Pick one tip and try it tomorrow morning. Good enough is the goal. That's it. That's the 5 minutes. Go live your life.",
+      "on_screen_text": "NO MORE MORNING YELLING",
+      "footage_query": "child with backpack leaving home",
+      "silence_after": 0.0,
+      "shows_problem": false,
+      "exercise": ""
+    }
+  ]
+}

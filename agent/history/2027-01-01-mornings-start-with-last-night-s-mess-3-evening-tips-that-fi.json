@@ -1,0 +1,74 @@
+{
+  "problem": "waking up to last night's mess and a hectic morning",
+  "title": "Mornings Start With Last Night's Mess? 3 Evening Tips That Fix It",
+  "description": "Do your mornings always start with last night's mess?\nThree quick evening tips: clear the kitchen, build a launch pad, prep coffee and lunches.\nGood enough is the goal. Future-you will thank you.\nMy full weekly home system is on the channel.",
+  "topic_label": "EVENING RESET",
+  "hashtags": [
+    "Shorts",
+    "EveningReset",
+    "NightRoutine",
+    "MomHacks",
+    "HomeOrganization",
+    "MorningRoutine"
+  ],
+  "pinned_comment": "Which tip would save YOUR morning the most? 1) clear kitchen 2) launch pad 3) coffee and lunches 👇",
+  "timer_seconds": 0,
+  "scenes": [
+    {
+      "voiceover": "Do your mornings always start with last night's mess?",
+      "on_screen_text": "MORNING CHAOS FROM LAST NIGHT?",
+      "footage_query": "cluttered kitchen counter at night",
+      "silence_after": 0.0,
+      "shows_problem": true,
+      "exercise": ""
+    },
+    {
+      "voiceover": "Dishes in the sink, no clean lunchbox, and where on earth are the keys?",
+      "on_screen_text": "DISHES, BAGS AND KEYS EVERYWHERE?",
+      "footage_query": "dishes piled in kitchen sink",
+      "silence_after": 0.0,
+      "shows_problem": true,
+      "exercise": ""
+    },
+    {
+      "voiceover": "Here's the 5-minute version: three evening tips that save your morning.",
+      "on_screen_text": "3 EVENING TIPS FOR CALM MORNINGS",
+      "footage_query": "woman tidying kitchen in evening",
+      "silence_after": 0.0,
+      "shows_problem": false,
+      "exercise": ""
+    },
+    {
+      "voiceover": "Tip one: load the dishwasher, hit start, and wipe the counters. Not perfect, just clear, so you wake up to a kitchen that's ready.",
+      "on_screen_text": "TIP 1 · RUN DISHWASHER, WIPE COUNTERS",
+      "footage_query": "hands loading dishwasher kitchen",
+      "silence_after": 0.0,
+      "shows_problem": false,
+      "exercise": ""
+    },
+    {
+      "voiceover": "Tip two: build a launch pad. Backpacks, shoes and keys by the door, outfits laid out. No more hunting at 7 a.m.",
+      "on_screen_text": "TIP 2 · BAGS AND SHOES BY DOOR",
+      "footage_query": "backpacks and shoes by front door",
+      "silence_after": 0.0,
+      "shows_problem": false,
+      "exercise": ""
+    },
+    {
+      "voiceover": "Tip three: set up the coffee maker and put packed lunchboxes in the fridge. Morning-you just presses a button and grabs.",
+      "on_screen_text": "TIP 3 · PREP COFFEE AND LUNCHES",
+      "footage_query": "hands filling coffee maker kitchen",
+      "silence_after": 0.0,
+      "shows_problem": false,
+      "exercise": ""
+    },
+    {
+      "voiceover": "No more waking up to last night's mess. Steal one tip tonight, future-you will thank you. That's it. That's the 5 minutes. Go live your life.",
+      "on_screen_text": "NO MORE MESSY MORNINGS",
+      "footage_query": "tidy kitchen morning window light",
+      "silence_after": 0.0,
+      "shows_problem": false,
+      "exercise": ""
+    }
+  ]
+}

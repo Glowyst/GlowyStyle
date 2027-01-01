@@ -22,7 +22,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from editor import SceneMedia, render_short  # noqa: E402
-from media import audio_duration, find_footage, make_calm_music, make_silence, make_voiceover  # noqa: E402
+from media import audio_duration, find_footage, make_calm_music, make_silence, make_voiceover, prepare_music  # noqa: E402
 from writer import Scene, ShortSpec  # noqa: E402
 
 AGENT = Path(__file__).resolve().parent
@@ -223,9 +223,11 @@ def main() -> int:
                 tracks = sorted(p for p in folder.glob("*") if p.suffix.lower() in {".mp3", ".m4a", ".wav"}) \
                     if folder.is_dir() else []
                 total = sum(s.audio_seconds + pause + s.silence_after for s in scenes)
-                music_path = random.choice(tracks) if tracks else make_calm_music(total + 1, work / "music.mp3")
-                music_volume = float(med.get("music_volume", 0.35))
-                print(f"  music: {music_path.name}", flush=True)
+                source = random.choice(tracks) if tracks else make_calm_music(total + 1, work / "pad.mp3")
+                print(f"  music: {source.name}", flush=True)
+                music_path = prepare_music(source, total + 1, work / "music.mp3",
+                                           loudness=float(med.get("music_loudness", -30)))
+                music_volume = 1.0
             elif cfg["style"].get("music_file"):
                 music_path = REPO / cfg["style"]["music_file"]
             final = render_short(scenes, work / "final.mp4", work, style=style_cfg, pause=pause,

@@ -60,10 +60,12 @@ relax:
     footage_speed: 0.8         # nature footage a little slower
     show_timer: false
     crossfade: true            # gentle fade between scenes
-  # Music: put royalty-free tracks (e.g. from the YouTube Audio Library) in this folder.
-  # The agent picks one at random. Empty folder → a soft generated ambient pad.
+  # Music / nature sounds: put royalty-free tracks (YouTube Audio Library, Pixabay) in this folder.
+  # The agent picks one at random, starts at a random point in long files and evens out the volume.
+  # Empty folder → a soft generated ambient pad.
   music_folder: agent/music/relax
-  music_volume: 0.35
+  # How loud the music/nature sound is under the voice (LUFS): -26 = clearly audible, -34 = very soft
+  music_loudness: -30
 
 # Claude
 claude:

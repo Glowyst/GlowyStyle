@@ -59,6 +59,22 @@ def make_calm_music(seconds: float, out: Path) -> Path:
     return out
 
 
+def prepare_music(src: Path, seconds: float, out: Path, *, loudness: float = -30.0, start: float | None = None) -> Path:
+    """Cut a piece of `seconds` from a music/nature track (random start in long files) and even out its volume,
+    so quiet and loud recordings sit at the same calm level under the voice."""
+    import random
+    length = audio_duration(src)
+    if start is None:
+        start = random.uniform(0, max(0.0, length - seconds - 5)) if length > seconds + 10 else 0.0
+    loop = ["-stream_loop", "-1"] if length < seconds + start else []
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *loop, "-ss", f"{start:.2f}", "-i", str(src),
+                    "-t", f"{seconds:.2f}",
+                    "-af", f"loudnorm=I={loudness}:TP=-3:LRA=11,aresample=44100,aformat=channel_layouts=stereo,"
+                           f"afade=t=in:d=2,afade=t=out:st={max(0.0, seconds - 3):.2f}:d=3",
+                    "-c:a", "libmp3lame", "-q:a", "3", str(out)], check=True)
+    return out
+
+
 def make_silence(text: str, out: Path) -> Path:
     """Test mode: silent audio as long as the text would take to say (~2.6 words/sec)."""
     seconds = max(2.0, len(text.split()) / 2.6)

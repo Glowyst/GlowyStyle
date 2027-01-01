@@ -1,0 +1,59 @@
+{
+  "title": "3 Evening Reset Tips You Can Use Tonight",
+  "description": "Give tonight a few minutes and your morning gets so much calmer.\nClear the kitchen, build a launch pad, do a one-basket sweep. Done.\nReal house, real kids, real mornings. Future-you will thank you.",
+  "topic_label": "EVENING RESET",
+  "hashtags": [
+    "EveningReset",
+    "NightRoutine",
+    "MomHacks",
+    "HomeOrganization",
+    "MorningRoutine",
+    "Shorts"
+  ],
+  "pinned_comment": "Which tip would save YOUR morning the most: 1) clear kitchen 2) launch pad 3) one-basket sweep? 👇",
+  "timer_seconds": 0,
+  "scenes": [
+    {
+      "voiceover": "This mess is tomorrow-me's problem... unless I give it a few minutes tonight. Here are 3 quick tips that save your morning.",
+      "on_screen_text": "3 EVENING RESET TIPS",
+      "footage_query": "messy kitchen counter at night",
+      "silence_after": 0.0,
+      "exercise": ""
+    },
+    {
+      "voiceover": "Tip one: load the dishwasher, hit start, and wipe the counters. Clear, not clean, so you wake up to a blank slate.",
+      "on_screen_text": "TIP 1 · CLEAR THE KITCHEN",
+      "footage_query": "hands loading dishwasher home kitchen",
+      "silence_after": 0.0,
+      "exercise": ""
+    },
+    {
+      "voiceover": "Tip two: build a launch pad by the door. Backpacks, shoes and keys, all in one spot.",
+      "on_screen_text": "TIP 2 · BAGS AND KEYS BY DOOR",
+      "footage_query": "school backpack placed by front door",
+      "silence_after": 0.0,
+      "exercise": ""
+    },
+    {
+      "voiceover": "Then lay out tomorrow's clothes for you and the kids. No more hunting for socks at 7 a.m.!",
+      "on_screen_text": "TIP 2 · LAY OUT TOMORROW'S CLOTHES",
+      "footage_query": "hands folding kids clothes on bed",
+      "silence_after": 0.0,
+      "exercise": ""
+    },
+    {
+      "voiceover": "Tip three: the one-basket sweep. Walk the living room and toss everything that doesn't belong into one basket. Deal with it tomorrow.",
+      "on_screen_text": "TIP 3 · ONE-BASKET TOY SWEEP",
+      "footage_query": "hands putting toys in basket",
+      "silence_after": 0.0,
+      "exercise": ""
+    },
+    {
+      "voiceover": "Pick one and try it tonight. Good enough is the goal, and future-you will thank you. That's it. That's the 5 minutes. Go live your life.",
+      "on_screen_text": "TRY ONE TONIGHT",
+      "footage_query": "tidy kitchen counter morning light",
+      "silence_after": 0.0,
+      "exercise": ""
+    }
+  ]
+}

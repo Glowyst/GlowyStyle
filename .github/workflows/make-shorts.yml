@@ -67,6 +67,7 @@ jobs:
           name: shorts-${{ github.run_number }}
           path: |
             agent/output/**/final.mp4
+            agent/output/**/upload.txt
             agent/output/**/spec.json
             agent/output/report.md
           if-no-files-found: ignore

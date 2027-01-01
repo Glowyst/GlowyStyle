@@ -241,6 +241,14 @@ def main() -> int:
             description = (spec.description + "\n\n" + " ".join(f"#{t}" for t in tags)
                            + ("" if args.test else
                               f"\n\nStock footage: {'Pixabay' if stock_provider == 'pixabay' else 'Pexels'}"))
+            (work / "upload.txt").write_text(
+                "COPY THESE INTO THE YOUTUBE APP\n\n"
+                f"TITLE:\n{spec.title}\n\n"
+                f"DESCRIPTION:\n{description}\n\n"
+                f"PINNED COMMENT (post after publishing):\n{spec.pinned_comment}\n\n"
+                "SETTINGS:\n- Audience: No, it's not made for kids\n"
+                f"- Altered or synthetic content: {'Yes (AI voice)' if cfg['youtube'].get('synthetic_media', True) else 'No'}\n",
+                encoding="utf-8")
             video_id = None
             if upload:
                 from uploader import upload_private
